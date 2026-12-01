@@ -218,7 +218,11 @@ impl ConfigStore {
     pub fn save(&self, config: &RuntoyConfig) -> Result<(), ConfigError> {
         config.validate()?;
         write_config(&self.paths, config)?;
-        let _ = self.sender.send(config.clone());
+        // send() only updates the watched value when at least one Receiver is
+        // alive, and returns Err otherwise. load() drops its receiver straight
+        // away, so send() would silently never update and current() would keep
+        // returning the value from startup. send_replace always writes.
+        self.sender.send_replace(config.clone());
         Ok(())
     }
 
@@ -232,7 +236,8 @@ impl ConfigStore {
                 let changed = *self.sender.borrow() != config;
                 if changed {
                     info!("configuration reloaded from disk");
-                    let _ = self.sender.send(config);
+                    // See save(): send() is a no-op without live receivers.
+                    self.sender.send_replace(config);
                 }
                 Ok(changed)
             }
@@ -304,7 +309,9 @@ impl ConfigStore {
                             Ok(config) => {
                                 if *sender.borrow() != config {
                                     info!("configuration reloaded after an external change");
-                                    let _ = sender.send(config);
+                                    // send() would be a no-op if no Receiver is
+                                    // alive, leaving subscribers on the old value.
+                                    sender.send_replace(config);
                                 }
                             }
                             Err(e) => warn!(

@@ -559,7 +559,9 @@ mod tests {
     fn an_empty_internal_action_is_rejected() {
         let executor = ActionExecutor::new();
         assert_eq!(
-            executor.execute(&Action::Internal("   ".to_string())).expect_err("empty"),
+            executor
+                .execute(&Action::Internal("   ".to_string()))
+                .expect_err("empty"),
             ExecuteError::EmptyInternal
         );
     }
@@ -589,7 +591,9 @@ mod tests {
         assert!(executor.register_fn("k", |_| Ok("first".to_string())));
         assert!(!executor.register_fn("k", |_| Ok("second".to_string())));
 
-        let outcome = executor.execute(&Action::Internal("k".to_string())).expect("registered");
+        let outcome = executor
+            .execute(&Action::Internal("k".to_string()))
+            .expect("registered");
         assert_eq!(
             outcome,
             ActionOutcome::Handled {
@@ -612,18 +616,25 @@ mod tests {
     #[test]
     fn none_action_does_nothing() {
         let executor = ActionExecutor::new();
-        assert_eq!(executor.execute(&Action::None).expect("infallible"), ActionOutcome::Nothing);
+        assert_eq!(
+            executor.execute(&Action::None).expect("infallible"),
+            ActionOutcome::Nothing
+        );
     }
 
     #[test]
     fn empty_targets_are_rejected_before_touching_the_system() {
         let executor = ActionExecutor::new();
         assert_eq!(
-            executor.execute(&Action::Open(PathBuf::new())).expect_err("empty"),
+            executor
+                .execute(&Action::Open(PathBuf::new()))
+                .expect_err("empty"),
             ExecuteError::EmptyTarget("Open")
         );
         assert_eq!(
-            executor.execute(&Action::OpenUrl("  ".to_string())).expect_err("empty"),
+            executor
+                .execute(&Action::OpenUrl("  ".to_string()))
+                .expect_err("empty"),
             ExecuteError::EmptyTarget("OpenUrl")
         );
         assert_eq!(
@@ -698,7 +709,10 @@ mod tests {
         executor.register_fn("ping", |_| Ok("pong".to_string()));
 
         let outcome = executor
-            .execute_item(&registry, &item_with("nobody", Action::Internal("ping".to_string())))
+            .execute_item(
+                &registry,
+                &item_with("nobody", Action::Internal("ping".to_string())),
+            )
             .expect("no provider to refuse");
         assert_eq!(
             outcome,

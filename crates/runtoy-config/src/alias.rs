@@ -47,8 +47,7 @@ impl Alias {
         // A direct alias fires as soon as the text matches; an indirect one also
         // needs whitespace after it so that "file" alone is still being typed
         // while "file report.txt" activates.
-        let fires = self.is_direct
-            || rest.chars().next().is_some_and(|c| c.is_whitespace());
+        let fires = self.is_direct || rest.chars().next().is_some_and(|c| c.is_whitespace());
         if fires {
             Some(rest.trim_start())
         } else {

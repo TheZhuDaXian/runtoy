@@ -64,9 +64,7 @@ impl<R: BufRead> JsonLineReader<R> {
                 limit: self.max_len,
             });
         }
-        let trimmed = buf
-            .trim_end_matches(['\n', '\r'])
-            .to_string();
+        let trimmed = buf.trim_end_matches(['\n', '\r']).to_string();
         Ok(Some(trimmed))
     }
 

@@ -313,7 +313,7 @@ pub fn run(palette: Palette, store: Option<runtoy_config::ConfigStore>) -> Resul
 
             // Register the global hotkey first: if it fails (another app owns
             // the combination) the palette must still open, with a warning.
-            let hotkey = state_config_hotkey(app);
+            let hotkey = state_config_hotkey(app.handle());
             match crate::hotkey::install(&window, &hotkey) {
                 Ok(()) => tracing::info!(%hotkey, "global hotkey registered"),
                 Err(error) => tracing::warn!(%error, "global hotkey unavailable"),

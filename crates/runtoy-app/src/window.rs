@@ -37,6 +37,14 @@ pub const PALETTE_LABEL: &str = "palette";
 /// The event name the front end listens on for a new frame.
 pub const FRAME_EVENT: &str = "runtoy://frame";
 
+/// Whether a global hotkey can bring the palette back after it is hidden.
+///
+/// Flip this to true in the same commit that wires [`crate::window`]'s TODO for
+/// `runtoy_hotkey`. Until then hiding on focus loss would strand the window:
+/// the user clicks elsewhere once and has no way to reopen the palette short of
+/// restarting the process.
+const HOTKEY_WIRED: bool = false;
+
 /// Palette width in device-independent pixels.
 pub const PALETTE_WIDTH: i32 = 720;
 
@@ -223,19 +231,25 @@ pub fn run(palette: Palette) -> Result<(), String> {
             let window = app
                 .get_webview_window(PALETTE_LABEL)
                 .ok_or("palette window is missing from tauri.conf.json")?;
+
+            // Show the palette immediately. tauri.conf.json creates it with
+            // visible: false so that it can be positioned before it appears, and
+            // the hotkey path that would otherwise reveal it is not wired yet -
+            // without this the process runs with no window on screen.
+            show_palette(&window);
             bootstrap(&window);
 
             // TODO(ui): register the global hotkey through runtoy-hotkey here and
-            // translate HotkeyEvent into AppEvent::Show / AppEvent::Hide. Left out
-            // of the IME spike deliberately: the spike must be launchable and
-            // testable without a registered hotkey.
+            // translate HotkeyEvent into AppEvent::Show / AppEvent::Hide.
             Ok(())
         })
         .on_window_event(|window, event| {
-            // Focus loss hides but never closes: the window is reused, so showing
-            // it again costs no WebView2 start-up and no IME re-initialisation.
+            // Hide on focus loss ONLY once the hotkey can bring the palette back.
+            // Today the hotkey path is still a TODO, so hiding on blur would make
+            // the window disappear on the first stray click with no way to
+            // reopen it except restarting the app.
             if let tauri::WindowEvent::Focused(false) = event {
-                if window.label() == PALETTE_LABEL {
+                if window.label() == PALETTE_LABEL && HOTKEY_WIRED {
                     if let Err(error) = window.hide() {
                         tracing::warn!(%error, "could not hide the palette on focus loss");
                     }

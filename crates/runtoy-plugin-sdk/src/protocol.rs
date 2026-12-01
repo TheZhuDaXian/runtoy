@@ -223,7 +223,10 @@ impl ItemJson {
 }
 
 /// Parameters of the `initialize` request.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+///
+/// `Eq` is not derived because `settings` is an arbitrary JSON value, which is
+/// only `PartialEq`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InitializeParams {
     /// Protocol version the host speaks.

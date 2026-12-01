@@ -20,7 +20,10 @@ use crate::protocol::{
 };
 
 /// What an [PluginHandler] reports after the user pressed Enter.
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// `Eq` is deliberately not derived: [`ErrorObject`] carries an optional
+/// `serde_json::Value` payload, which is only `PartialEq`.
+#[derive(Debug, Clone, PartialEq)]
 pub enum ExecuteOutcome {
     /// The action succeeded. The host now performs the item's action itself.
     Ok,

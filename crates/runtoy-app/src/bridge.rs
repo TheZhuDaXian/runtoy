@@ -15,7 +15,8 @@ use crate::event::AppEvent;
 use crate::view::{PaletteEffect, Snapshot};
 
 /// A message the WebView posts into Rust.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+// No Eq: the SetConfig variant carries a ConfigPatch, which holds an f64.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum BridgeMessage {
     /// The query box text changed.
@@ -57,6 +58,8 @@ pub enum BridgeMessage {
 /// The subset of a config the settings screen can change.
 ///
 /// Every field is optional so a patch carries only what the user touched.
+// No Eq: panel_alpha is f64, which is only PartialEq. Same reason
+// ExecuteOutcome and InitializeParams dropped it earlier.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct ConfigPatch {
     /// Panel opacity, 0.0 to 1.0.
@@ -152,7 +155,9 @@ impl From<&PaletteEffect> for EffectView {
 }
 
 /// The frame handed back to the WebView.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+///
+/// No Eq: the optional settings payload carries an f64.
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct BridgeResponse {
     /// The complete next frame.
     pub snapshot: Snapshot,
@@ -166,6 +171,8 @@ pub struct BridgeResponse {
 }
 
 /// The settings fields the front end renders.
+///
+/// No Eq: panel_alpha is f64, which is only PartialEq.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct SettingsView {
     /// Theme name.

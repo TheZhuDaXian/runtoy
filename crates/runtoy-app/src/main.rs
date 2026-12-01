@@ -19,7 +19,7 @@ fn main() -> std::process::ExitCode {
 
     tracing::info!(version = env!("CARGO_PKG_VERSION"), "runtoy starting");
 
-    let started = runtow_app::bootstrap::startup();
+    let started = runtoy_app::bootstrap::startup();
     for warning in &started.warnings {
         tracing::warn!(%warning, "startup warning");
     }
@@ -28,7 +28,7 @@ fn main() -> std::process::ExitCode {
     // config watcher.
     let _store = started.store;
 
-    match runtow_app::window::run(started.palette) {
+    match runtoy_app::window::run(started.palette) {
         Ok(()) => {
             tracing::info!("runtoy exited");
             std::process::ExitCode::SUCCESS

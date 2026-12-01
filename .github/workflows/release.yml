@@ -155,7 +155,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: ${{ steps.layout.outputs.project_path }}
-          args: '--bundles nsis'
+          # --features tauri-host is mandatory: runtoy-app's [[bin]] declares
+          # required-features = ["tauri-host"], so without it there is no
+          # runtoy.exe to bundle and only the NSIS step fails.
+          args: '--features tauri-host --bundles nsis'
           uploadUpdaterJson: false
           uploadUpdaterSignatures: false
           uploadWorkflowArtifacts: true

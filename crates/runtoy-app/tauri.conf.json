@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "identifier": "dev.runtoy.palette",
   "build": {
-    "frontendDist": "../../../ui"
+    "frontendDist": "../../ui"
   },
   "app": {
     "withGlobalTauri": true,
@@ -30,6 +30,12 @@
     }
   },
   "bundle": {
-    "active": false
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/icon.ico"
+    ]
   }
 }

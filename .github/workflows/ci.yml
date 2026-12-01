@@ -116,8 +116,24 @@ jobs:
 
       # ---- Gate 0：编译 ------------------------------------------------------
       # 最快暴露类型/依赖错误。这一条红了，后面几条基本没有跑的必要。
+      # 编译输出同时写进 GITHUB_STEP_SUMMARY：本机没有 Rust，定位错误全靠
+      # Actions 日志，而 job 日志端点需要额外授权，有时取不到。Summary 走
+      # 正常的 run API，读起来稳定得多。
       - name: Gate 0 - compile (cargo check --workspace --all-targets)
-        run: cargo check --workspace --all-targets
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'cargo-check.log'
+          cargo check --workspace --all-targets --message-format=short 2>&1 | Tee-Object -FilePath $out
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            $fence = [string]([char]96) * 3
+            '### cargo check failed' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            '' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            $fence | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            Get-Content $out | Select-Object -Last 220 | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            $fence | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          }
+          exit $code
 
       # ---- Gate 1：格式 ------------------------------------------------------
       # 会因为任何一个人写的代码没跑过 cargo fmt 而失败，属于预期内。

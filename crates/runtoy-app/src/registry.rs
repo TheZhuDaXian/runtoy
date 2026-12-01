@@ -376,13 +376,18 @@ impl ProviderRegistry {
     /// Build one plan per registered provider for an already-routed query.
     fn plan_for(&self, query: &Query, routing: &Routing, limit: usize) -> Vec<QueryPlan> {
         let limit = limit.max(1);
+        // Ask each provider for one row more than will be shown. Without the
+        // headroom a provider stops at exactly `limit`, merge() never observes
+        // an overflow, and SearchOutcome::truncated can never become true - so
+        // the UI could not tell the user there was more to see.
+        let ask = limit.saturating_add(1);
         self.providers
             .iter()
             .map(|provider| QueryPlan {
                 provider_id: provider.id().to_string(),
                 provider_name: provider.name().to_string(),
                 group: self.group_for(provider.as_ref(), routing),
-                limit,
+                limit: ask,
                 query: query.clone(),
             })
             .collect()
@@ -879,9 +884,12 @@ mod tests {
     #[test]
     fn plans_are_independent_of_execution_for_async_callers() {
         let mut registry = ProviderRegistry::new();
+        // '>' is the default prefix for the "shell" provider id, so that is the
+        // id this test has to register for the prefix group to apply. Registering
+        // "apps" would leave the provider in the fallback group.
         registry.register(Box::new(FakeProvider::new(
-            "apps",
-            vec![item("apps", "a", 10)],
+            "shell",
+            vec![item("shell", "a", 10)],
         )));
 
         let plans = registry.plan("> x", &config(8));

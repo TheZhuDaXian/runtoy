@@ -185,7 +185,11 @@ impl Palette {
             Ok(outcome) => {
                 let notice = outcome.describe();
                 tracing::info!(item = %item.id, action = %notice, "action executed");
-                self.notice = if notice.is_empty() { None } else { Some(notice.clone()) };
+                self.notice = if notice.is_empty() {
+                    None
+                } else {
+                    Some(notice.clone())
+                };
                 let mut effects = Vec::new();
                 if !notice.is_empty() {
                     effects.push(PaletteEffect::Notify(notice));
@@ -199,7 +203,10 @@ impl Palette {
                 // and try something else, rather than being left guessing.
                 tracing::warn!(item = %item.id, error = %error, "action failed");
                 self.notice = Some(error.to_string());
-                vec![PaletteEffect::Render, PaletteEffect::Report(error.to_string())]
+                vec![
+                    PaletteEffect::Render,
+                    PaletteEffect::Report(error.to_string()),
+                ]
             }
         }
     }

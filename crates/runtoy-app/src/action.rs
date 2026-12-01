@@ -725,7 +725,10 @@ mod tests {
 
     #[test]
     fn outcomes_describe_themselves() {
-        assert_eq!(ActionOutcome::Opened("C:\\x".to_string()).describe(), "Opened C:\\x");
+        assert_eq!(
+            ActionOutcome::Opened("C:\\x".to_string()).describe(),
+            "Opened C:\\x"
+        );
         assert_eq!(ActionOutcome::Copied(3).describe(), "Copied 3 characters");
         assert_eq!(ActionOutcome::Spawned(42).describe(), "Started process 42");
         assert_eq!(ActionOutcome::Nothing.describe(), "");

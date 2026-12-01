@@ -31,12 +31,19 @@ windows = { workspace = true, features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 
+# `tauri-build` only runs when the `tauri-host` feature is on, so it is an
+# optional build dependency: without this the build script cannot even
+# reference the crate, and a non-optional one would drag the whole Tauri
+# toolchain into a plain `cargo build` of the UI-agnostic core.
+[build-dependencies]
+tauri-build = { workspace = true, optional = true }
+
 [features]
 default = []
 # The WebView2 front end. Kept off by default so the UI-agnostic core (registry,
 # state, action dispatch) builds and tests without the GUI stack: if the IME
 # spike invalidates Tauri, the core survives with no dependency edits.
-tauri-host = ["dep:tauri", "runtoy-window/tauri-interop"]
+tauri-host = ["dep:tauri", "dep:tauri-build", "runtoy-window/tauri-interop"]
 
 [dependencies.tauri]
 workspace = true

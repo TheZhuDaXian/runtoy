@@ -445,7 +445,7 @@ pub fn route(raw: &str, config: &RuntoyConfig, bindings: &HashMap<String, String
 /// The query handed to providers, with any prefix or alias already stripped.
 fn effective_query(raw: &str, routing: &Routing) -> Query {
     match routing {
-        Routing::Prefix { character, .. } => {
+        Routing::Prefix { .. } => {
             // Query::parse already removed the character and trimmed.
             Query::parse(raw)
         }
@@ -783,9 +783,9 @@ mod tests {
         // No config mapping for '#', but the provider claims the character. The
         // provider's own claim is honoured so plugins can route without config.
         let mut registry = ProviderRegistry::new();
-        registry.register(
-            Box::new(FakeProvider::new("apps", vec![item("apps", "a", 500)])).with_prefixes(&['@']),
-        );
+        registry.register(Box::new(
+            FakeProvider::new("apps", vec![item("apps", "a", 500)]).with_prefixes(&['@']),
+        ));
         registry.register(Box::new(FakeProvider::new("other", vec![item("other", "o", 1)])));
 
         let outcome = registry.search("@ apps", &config(8));
@@ -872,10 +872,10 @@ mod tests {
         let mut config = config(8);
         config.prefixes.clear();
         let mut registry = ProviderRegistry::new();
-        registry.register(
-            Box::new(FakeProvider::new("websearch", vec![item("websearch", "w", 1)]))
+        registry.register(Box::new(
+            FakeProvider::new("websearch", vec![item("websearch", "w", 1)])
                 .with_prefixes(&['?']),
-        );
+        ));
         let outcome = registry.search("? rust", &config);
         assert_eq!(outcome.routing.target(), None);
         assert_eq!(outcome.providers[0].group, Group::Prefix);

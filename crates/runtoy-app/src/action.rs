@@ -14,7 +14,7 @@
 //! no-op: a typo in a built-in command must surface, not look like a dead key.
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 use runtoy_types::{Action, Item};
@@ -461,6 +461,7 @@ pub mod externals {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
     use runtoy_types::Icon;
 
     fn item_with(source: &str, action: Action) -> Item {

@@ -468,7 +468,10 @@ pub fn evaluate(input: &str) -> Result<f64, CalcError> {
     let mut p = Parser { tokens, pos: 0 };
     let value = p.additive()?;
     if p.pos < p.tokens.len() {
-        let rest: Vec<String> = p.tokens[p.pos..].iter().map(|t| format!("{:?}", t)).collect();
+        let rest: Vec<String> = p.tokens[p.pos..]
+            .iter()
+            .map(|t| format!("{:?}", t))
+            .collect();
         return Err(CalcError::TrailingInput(rest.join(" ")));
     }
     if !value.is_finite() {
@@ -648,7 +651,10 @@ mod tests {
 
     #[test]
     fn unknown_function_is_reported() {
-        assert!(matches!(evaluate("frob(2)"), Err(CalcError::UnknownName(_))));
+        assert!(matches!(
+            evaluate("frob(2)"),
+            Err(CalcError::UnknownName(_))
+        ));
     }
 
     #[test]

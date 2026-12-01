@@ -398,7 +398,12 @@ impl RuntoyConfig {
                 return Err(ValidationError::DuplicateEngine(engine.id.clone()));
             }
         }
-        if self.aliases.entries().iter().any(|a| a.text.trim().is_empty()) {
+        if self
+            .aliases
+            .entries()
+            .iter()
+            .any(|a| a.text.trim().is_empty())
+        {
             return Err(ValidationError::EmptyAlias);
         }
         Ok(())
@@ -471,7 +476,10 @@ mod tests {
         assert_eq!(parsed.dock, DockConfig::default());
         assert_eq!(parsed.aliases, AliasTable::defaults());
         assert_eq!(parsed.web_search_engines.len(), 3);
-        assert!(parsed.validate().is_ok(), "a partial file must still validate");
+        assert!(
+            parsed.validate().is_ok(),
+            "a partial file must still validate"
+        );
     }
 
     #[test]
@@ -510,14 +518,22 @@ mod tests {
             keyword: None,
             enabled: true,
         });
-        assert!(matches!(c.validate(), Err(ValidationError::DuplicateEngine(_))));
+        assert!(matches!(
+            c.validate(),
+            Err(ValidationError::DuplicateEngine(_))
+        ));
     }
 
     #[test]
     fn engine_urls_are_percent_encoded() {
         let engine = WebSearchEngine::defaults().remove(0);
-        let url = engine.build_url("rust lang & tips").expect("template has a query slot");
-        assert_eq!(url, "https://www.bing.com/search?q=rust%20lang%20%26%20tips");
+        let url = engine
+            .build_url("rust lang & tips")
+            .expect("template has a query slot");
+        assert_eq!(
+            url,
+            "https://www.bing.com/search?q=rust%20lang%20%26%20tips"
+        );
         assert!(!url.contains(' '));
     }
 

@@ -142,13 +142,19 @@ mod tests {
 
     #[test]
     fn non_matching_entry_scores_zero() {
-        assert_eq!(score_candidate(&cand("notepad", "notepad.exe", ""), &toks("zzz")), 0);
+        assert_eq!(
+            score_candidate(&cand("notepad", "notepad.exe", ""), &toks("zzz")),
+            0
+        );
     }
 
     #[test]
     fn every_token_must_match() {
         assert_eq!(
-            score_candidate(&cand("visual studio code", "code.exe", ""), &toks("visual zzz")),
+            score_candidate(
+                &cand("visual studio code", "code.exe", ""),
+                &toks("visual zzz")
+            ),
             0
         );
     }
@@ -159,7 +165,10 @@ mod tests {
         let scored = score_candidate(&cand("untitled", "notepad.exe", ""), &toks("notepad"));
         assert!(scored > 0, "file name must still match");
         let by_name = score_candidate(&cand("notepad", "notepad.exe", ""), &toks("notepad"));
-        assert!(by_name > scored, "name must outrank the same hit on the file name");
+        assert!(
+            by_name > scored,
+            "name must outrank the same hit on the file name"
+        );
     }
 
     #[test]

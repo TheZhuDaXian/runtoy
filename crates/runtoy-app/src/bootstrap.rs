@@ -70,7 +70,11 @@ fn startup_with_wiring(paths: Option<ConfigPaths>, include_index: bool) -> Start
         palette.set_notice(Some(warnings.join(" · ")));
     }
 
-    Startup { palette, store, warnings }
+    Startup {
+        palette,
+        store,
+        warnings,
+    }
 }
 
 /// Read the configuration, falling back to defaults on any problem.
@@ -120,7 +124,12 @@ fn register_providers(
     // Built-in commands: calculator, time/date, web search, system commands.
     // The calculator is the only one that claims an activation prefix ('='), so
     // it is the only built-in that can be reached through the prefix route.
-    register_all(registry, warnings, "builtin", runtoy_commands::builtin_providers());
+    register_all(
+        registry,
+        warnings,
+        "builtin",
+        runtoy_commands::builtin_providers(),
+    );
 
     // Start-menu and packaged-application index. Construction returns
     // immediately with an empty snapshot and a background refresher, so this does
@@ -130,10 +139,15 @@ fn register_providers(
         if registry.register(Box::new(runtoy_indexer::AppProvider::new(
             runtoy_indexer::IndexConfig::default(),
         ))) {
-            tracing::info!(provider = runtoy_indexer::PROVIDER_ID, "application index registered");
+            tracing::info!(
+                provider = runtoy_indexer::PROVIDER_ID,
+                "application index registered"
+            );
         } else {
-            warnings
-                .push(format!("provider {} is already registered", runtoy_indexer::PROVIDER_ID));
+            warnings.push(format!(
+                "provider {} is already registered",
+                runtoy_indexer::PROVIDER_ID
+            ));
         }
     } else {
         tracing::debug!("application index skipped by request");
@@ -165,7 +179,9 @@ fn register_all(
             tracing::debug!(provider = %id, group, "provider registered");
         } else {
             tracing::warn!(provider = %id, group, "provider rejected: duplicate id");
-            warnings.push(format!("provider {id} could not be registered (duplicate id)"));
+            warnings.push(format!(
+                "provider {id} could not be registered (duplicate id)"
+            ));
         }
     }
 }
@@ -231,7 +247,10 @@ mod tests {
         // a problem the user needs to be told about.
         let started = fast(Some(ConfigPaths::from_dir(scratch_dir("fresh"))));
         assert!(started.store.is_some());
-        assert_eq!(started.palette.config().max_results, RuntoyConfig::default().max_results);
+        assert_eq!(
+            started.palette.config().max_results,
+            RuntoyConfig::default().max_results
+        );
     }
 
     #[test]
@@ -244,7 +263,10 @@ mod tests {
 
         let started = fast(Some(paths));
 
-        assert!(!started.warnings.is_empty(), "a corrupt config must produce a visible warning");
+        assert!(
+            !started.warnings.is_empty(),
+            "a corrupt config must produce a visible warning"
+        );
         // The point of the fallback: startup still yields a usable palette.
         assert!(started.palette.config().max_results >= 1);
         assert!(started.palette.snapshot().items.is_empty());
@@ -254,7 +276,10 @@ mod tests {
     fn warnings_render_on_a_single_status_line() {
         let started = fast(None);
         if let Some(notice) = started.palette.snapshot().notice {
-            assert!(!notice.contains('\n'), "the status line must stay on one line");
+            assert!(
+                !notice.contains('\n'),
+                "the status line must stay on one line"
+            );
             assert!(!notice.is_empty());
         }
     }
@@ -264,10 +289,19 @@ mod tests {
         let started = fast(Some(ConfigPaths::from_dir(scratch_dir("builtins"))));
         let ids = started.palette.registry().provider_ids();
 
-        assert!(ids.contains(&"calculator"), "built-in providers missing: {ids:?}");
-        assert!(ids.len() >= 4, "all four built-ins should register: {ids:?}");
         assert!(
-            !started.warnings.iter().any(|w| w.contains("no search providers")),
+            ids.contains(&"calculator"),
+            "built-in providers missing: {ids:?}"
+        );
+        assert!(
+            ids.len() >= 4,
+            "all four built-ins should register: {ids:?}"
+        );
+        assert!(
+            !started
+                .warnings
+                .iter()
+                .any(|w| w.contains("no search providers")),
             "the empty-provider warning must disappear once wiring is done: {ids:?}"
         );
     }
@@ -277,10 +311,7 @@ mod tests {
         // Deliberately the only test that starts the real index: this is the
         // end-to-end proof that startup wires every provider, and paying for one
         // scan is acceptable for that.
-        let started = startup_with_wiring(
-            Some(ConfigPaths::from_dir(scratch_dir("index"))),
-            true,
-        );
+        let started = startup_with_wiring(Some(ConfigPaths::from_dir(scratch_dir("index"))), true);
         let ids = started.palette.registry().provider_ids();
         assert!(
             ids.contains(&runtoy_indexer::PROVIDER_ID),
@@ -300,7 +331,11 @@ mod tests {
         let outcome = started.palette.registry().search("= 2+2", &config);
 
         match &outcome.routing {
-            crate::registry::Routing::Alias { token, target, rest } => {
+            crate::registry::Routing::Alias {
+                token,
+                target,
+                rest,
+            } => {
                 assert_eq!(token, "=");
                 assert_eq!(target, "calculator");
                 assert_eq!(rest, "2+2", "the alias must be stripped before searching");

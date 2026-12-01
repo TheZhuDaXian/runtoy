@@ -189,7 +189,10 @@ fn runtow_dispatch(
 fn bootstrap(window: &WebviewWindow) {
     let listener_window = window.clone();
     window.on_page_load(move |_window, _payload| {
-        if let Some(app) = listener_window.app_handle().get_webview_window(PALETTE_LABEL) {
+        if let Some(app) = listener_window
+            .app_handle()
+            .get_webview_window(PALETTE_LABEL)
+        {
             let state = listener_window.app_handle().state::<SharedPalette>();
             let response = dispatch(state.inner(), BridgeMessage::Ready);
             push_frame(&app, &response);

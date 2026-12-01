@@ -21,7 +21,7 @@ pub mod interop;
 pub mod monitor;
 pub mod window;
 
-pub use backdrop::{apply_backdrop, apply_rounded_corners, BackdropMaterial, BackdropError};
+pub use backdrop::{apply_backdrop, apply_rounded_corners, BackdropError, BackdropMaterial};
 pub use geometry::{center_horizontally_weighted_down, center_in, fit_into, Placement, Rect};
 #[cfg(feature = "tauri-interop")]
 pub use interop::{HasHwnd, HwndError};

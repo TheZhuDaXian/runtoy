@@ -434,7 +434,11 @@ mod tests {
 
     #[test]
     fn dedupe_keeps_the_first_entry_per_id() {
-        let mut entries = vec![entry("a", "Alpha"), entry("a", "Alpha again"), entry("b", "Beta")];
+        let mut entries = vec![
+            entry("a", "Alpha"),
+            entry("a", "Alpha again"),
+            entry("b", "Beta"),
+        ];
         dedupe_by_id(&mut entries);
         assert_eq!(entries.len(), 2);
         assert_eq!(entries[0].display_name, "Alpha");

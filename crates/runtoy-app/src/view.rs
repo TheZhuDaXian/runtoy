@@ -197,13 +197,22 @@ mod tests {
     #[test]
     fn every_action_has_a_label_the_user_can_read() {
         assert_eq!(action_label(&Action::Open("x".into())), "Open");
-        assert_eq!(action_label(&Action::OpenUrl("https://x".to_string())), "Open in browser");
+        assert_eq!(
+            action_label(&Action::OpenUrl("https://x".to_string())),
+            "Open in browser"
+        );
         assert_eq!(action_label(&Action::CopyText("x".to_string())), "Copy");
         assert_eq!(
-            action_label(&Action::Spawn { program: "x".into(), args: Vec::new() }),
+            action_label(&Action::Spawn {
+                program: "x".into(),
+                args: Vec::new()
+            }),
             "Run"
         );
-        assert_eq!(action_label(&Action::Internal("k".to_string())), "Run command");
+        assert_eq!(
+            action_label(&Action::Internal("k".to_string())),
+            "Run command"
+        );
         assert_eq!(action_label(&Action::None), "");
     }
 
@@ -218,7 +227,10 @@ mod tests {
             IconView::from(&Icon::Url("https://x/y.png".to_string())),
             IconView::Url(_)
         ));
-        assert!(matches!(IconView::from(&Icon::File("C:\\a.ico".into())), IconView::File(_)));
+        assert!(matches!(
+            IconView::from(&Icon::File("C:\\a.ico".into())),
+            IconView::File(_)
+        ));
     }
 
     #[test]

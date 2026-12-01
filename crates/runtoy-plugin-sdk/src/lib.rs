@@ -91,6 +91,4 @@ pub use protocol::{
     RpcNotification, RpcRequest, SearchParams, SearchResult, SpawnJson, WireMessage,
     JSONRPC_VERSION, PROTOCOL_VERSION,
 };
-pub use server::{
-    default_initialize_check, run, run_with, ExecuteOutcome, PluginHandler,
-};
+pub use server::{default_initialize_check, run, run_with, ExecuteOutcome, PluginHandler};

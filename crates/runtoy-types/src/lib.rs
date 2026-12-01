@@ -88,7 +88,12 @@ impl Query {
             .split_whitespace()
             .map(|t| t.to_lowercase())
             .collect::<Vec<String>>();
-        Query { raw, prefix, text, tokens }
+        Query {
+            raw,
+            prefix,
+            text,
+            tokens,
+        }
     }
 
     /// True when the user typed nothing meaningful.
@@ -183,7 +188,9 @@ pub mod score {
 
     /// "vsc" matches "visual studio code".
     fn acronym_matches(hay: &str, needle: &str) -> bool {
-        let mut words = hay.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty());
+        let mut words = hay
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !w.is_empty());
         let mut wanted = needle.chars();
         let mut cur = match wanted.next() {
             Some(c) => c,

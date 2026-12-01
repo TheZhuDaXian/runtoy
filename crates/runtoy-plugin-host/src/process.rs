@@ -33,8 +33,8 @@ use std::time::{Duration, Instant};
 
 use runtoy_plugin_sdk::io::JsonLineReader;
 use runtoy_plugin_sdk::{
-    codes, methods, version_compatible, ExecuteResult, InitializeParams, InitializeResult, ItemJson,
-    QueryJson, SearchParams, SearchResult, WireMessage, PROTOCOL_VERSION,
+    codes, methods, version_compatible, ExecuteResult, InitializeParams, InitializeResult,
+    ItemJson, QueryJson, SearchParams, SearchResult, WireMessage, PROTOCOL_VERSION,
 };
 use serde_json::{json, Value};
 
@@ -501,9 +501,7 @@ impl PluginProcess {
                 let _ = child.wait();
                 return Err(PluginError::Spawn {
                     plugin_id: self.spec.id.clone(),
-                    source: std::io::Error::other(
-                        "could not take the plugin stdin/stdout pipes",
-                    ),
+                    source: std::io::Error::other("could not take the plugin stdin/stdout pipes"),
                 });
             }
         };
@@ -579,8 +577,11 @@ impl PluginProcess {
                 terminate(&mut running);
                 return Err(PluginError::HandshakeTimeout {
                     plugin_id: self.spec.id.clone(),
-                    timeout_ms: self.timeouts.handshake.as_millis().min(u128::from(u64::MAX))
-                        as u64,
+                    timeout_ms: self
+                        .timeouts
+                        .handshake
+                        .as_millis()
+                        .min(u128::from(u64::MAX)) as u64,
                 });
             }
             Err(mpsc::RecvTimeoutError::Disconnected) => {

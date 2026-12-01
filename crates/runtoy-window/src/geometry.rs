@@ -48,10 +48,7 @@ impl Rect {
 
     /// The point at the centre, rounded down.
     pub fn center(&self) -> (i32, i32) {
-        (
-            self.left + self.width() / 2,
-            self.top + self.height() / 2,
-        )
+        (self.left + self.width() / 2, self.top + self.height() / 2)
     }
 
     /// True when the point lies inside the rectangle (right/bottom exclusive).
@@ -119,7 +116,10 @@ pub fn center_horizontally_weighted_down(
 ///
 /// Returns a size no larger than the work area but never negative.
 pub fn fit_into(work_area: Rect, width: i32, height: i32) -> (i32, i32) {
-    (width.min(work_area.width()).max(0), height.min(work_area.height()).max(0))
+    (
+        width.min(work_area.width()).max(0),
+        height.min(work_area.height()).max(0),
+    )
 }
 
 #[cfg(test)]
@@ -145,7 +145,10 @@ mod tests {
         let p = center_in(work, 800, 500);
         assert_eq!(p.x, -1920 + (1920 - 800) / 2);
         assert_eq!(p.y, (1040 - 500) / 2);
-        assert!(p.x < 0, "centring on a left-hand monitor must stay negative");
+        assert!(
+            p.x < 0,
+            "centring on a left-hand monitor must stay negative"
+        );
     }
 
     #[test]

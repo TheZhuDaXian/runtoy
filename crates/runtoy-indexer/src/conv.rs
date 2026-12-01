@@ -205,7 +205,10 @@ mod tests {
     #[test]
     fn expands_known_environment_variables() {
         std::env::set_var("RUNTOY_TEST_ROOT", r"C:\Apps");
-        assert_eq!(expand_env_vars(r"%RUNTOY_TEST_ROOT%\x.exe"), r"C:\Apps\x.exe");
+        assert_eq!(
+            expand_env_vars(r"%RUNTOY_TEST_ROOT%\x.exe"),
+            r"C:\Apps\x.exe"
+        );
         std::env::remove_var("RUNTOY_TEST_ROOT");
     }
 
@@ -225,7 +228,10 @@ mod tests {
 
     #[test]
     fn text_without_percent_is_untouched() {
-        assert_eq!(expand_env_vars(r"C:\Windows\notepad.exe"), r"C:\Windows\notepad.exe");
+        assert_eq!(
+            expand_env_vars(r"C:\Windows\notepad.exe"),
+            r"C:\Windows\notepad.exe"
+        );
         assert_eq!(expand_env_vars("   "), "");
     }
 
@@ -246,10 +252,7 @@ mod tests {
 
     #[test]
     fn normalize_drops_redundant_components() {
-        assert_eq!(
-            normalize_path(r"C:\a\.\b\..\c"),
-            PathBuf::from(r"c:\a\c")
-        );
+        assert_eq!(normalize_path(r"C:\a\.\b\..\c"), PathBuf::from(r"c:\a\c"));
     }
 
     #[test]

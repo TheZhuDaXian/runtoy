@@ -122,7 +122,9 @@ mod tests {
     #[test]
     fn direct_alias_fires_immediately() {
         let t = AliasTable::defaults();
-        let m = t.match_input(">calc 1+1").expect("direct alias should fire");
+        let m = t
+            .match_input(">calc 1+1")
+            .expect("direct alias should fire");
         assert_eq!(m.alias.target, "shell");
         assert_eq!(m.rest, "calc 1+1");
     }
@@ -145,9 +147,14 @@ mod tests {
     #[test]
     fn indirect_alias_requires_a_space() {
         let t = AliasTable::defaults();
-        assert!(t.match_input("file").is_none(), "no space yet, must not fire");
+        assert!(
+            t.match_input("file").is_none(),
+            "no space yet, must not fire"
+        );
         assert!(t.match_input("filex").is_none(), "still typing the word");
-        let m = t.match_input("file report.txt").expect("should fire after space");
+        let m = t
+            .match_input("file report.txt")
+            .expect("should fire after space");
         assert_eq!(m.alias.target, "files");
         assert_eq!(m.rest, "report.txt");
     }
@@ -158,7 +165,9 @@ mod tests {
         // (it is a plain search), while "?? rust" must.
         let t = AliasTable::defaults();
         assert!(t.match_input("?rust").is_none());
-        let m = t.match_input("?? rust").expect("double question mark fires");
+        let m = t
+            .match_input("?? rust")
+            .expect("double question mark fires");
         assert_eq!(m.alias.text, "??");
         assert_eq!(m.rest, "rust");
         assert_eq!(t.match_input("??rust").map(|m| m.rest), Some("rust"));

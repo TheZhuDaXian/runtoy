@@ -13,9 +13,7 @@ use std::time::Duration;
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 use tokio::sync::oneshot;
 use tracing::{debug, error, warn};
-use windows::Win32::Foundation::{
-    ERROR_HOTKEY_ALREADY_REGISTERED, HWND, LPARAM, POINT, WPARAM,
-};
+use windows::Win32::Foundation::{ERROR_HOTKEY_ALREADY_REGISTERED, HWND, LPARAM, POINT, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS,
@@ -247,11 +245,15 @@ impl HotkeyManager {
         // SAFETY: thread_id came from the loop thread itself, so posting a
         // wake-up to it is always valid; a stale id fails harmlessly.
         unsafe {
-            PostThreadMessageW(self.thread_id, WM_RUNTOY_WAKE, WPARAM(0), LPARAM(0))
-                .map_err(|e| HotkeyError::Register {
-                    spec: HotkeySpec { modifiers: 0, vk: 0 },
+            PostThreadMessageW(self.thread_id, WM_RUNTOY_WAKE, WPARAM(0), LPARAM(0)).map_err(
+                |e| HotkeyError::Register {
+                    spec: HotkeySpec {
+                        modifiers: 0,
+                        vk: 0,
+                    },
                     source: e,
-                })?;
+                },
+            )?;
         }
         Ok(())
     }

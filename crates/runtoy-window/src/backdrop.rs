@@ -8,7 +8,7 @@ use tracing::debug;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::Graphics::Dwm::{
     DwmSetWindowAttribute, DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_WINDOW_CORNER_PREFERENCE,
-    DWM_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DWMWCP_ROUND, DWMWCP_ROUNDSMALL,
+    DWMWCP_DONOTROUND, DWMWCP_ROUND, DWMWCP_ROUNDSMALL, DWM_WINDOW_CORNER_PREFERENCE,
 };
 
 /// A DWM system backdrop material (Windows 11 22H2 and later).
@@ -32,9 +32,9 @@ impl BackdropMaterial {
     /// here rather than imported, which keeps the mapping explicit.
     pub fn raw_value(self) -> i32 {
         match self {
-            Self::None => 1,   // DWMSBT_NONE
+            Self::None => 1,    // DWMSBT_NONE
             Self::Acrylic => 3, // DWMSBT_TRANSIENTWINDOW
-            Self::Mica => 2,   // DWMSBT_MAINWINDOW
+            Self::Mica => 2,    // DWMSBT_MAINWINDOW
             Self::MicaAlt => 4, // DWMSBT_TABBEDWINDOW
         }
     }
@@ -95,7 +95,11 @@ pub fn apply_backdrop(hwnd: HWND, material: BackdropMaterial) -> Result<(), Back
             Ok(())
         }
         Err(e) => {
-            debug!(?e, ?material, "backdrop not supported by this Windows build");
+            debug!(
+                ?e,
+                ?material,
+                "backdrop not supported by this Windows build"
+            );
             Err(BackdropError::Unsupported(e))
         }
     }

@@ -198,7 +198,11 @@ impl ProviderRegistry {
     /// Duplicate ids are rejected rather than replaced so that routing stays
     /// unambiguous and a plugin cannot silently shadow the app indexer.
     pub fn register(&mut self, provider: Box<dyn Provider>) -> bool {
-        if self.providers.iter().any(|existing| existing.id() == provider.id()) {
+        if self
+            .providers
+            .iter()
+            .any(|existing| existing.id() == provider.id())
+        {
             tracing::warn!(provider = provider.id(), "duplicate provider id ignored");
             return false;
         }
@@ -232,7 +236,10 @@ impl ProviderRegistry {
 
     /// Look a provider up by id.
     pub fn provider(&self, id: &str) -> Option<&dyn Provider> {
-        self.providers.iter().find(|p| p.id() == id).map(|p| p.as_ref())
+        self.providers
+            .iter()
+            .find(|p| p.id() == id)
+            .map(|p| p.as_ref())
     }
 
     /// Run every provider and merge the results.
@@ -401,7 +408,11 @@ impl ProviderRegistry {
             if target == id || token == id {
                 return Group::Prefix;
             }
-            if self.alias_bindings.get(token).is_some_and(|bound| bound == id) {
+            if self
+                .alias_bindings
+                .get(token)
+                .is_some_and(|bound| bound == id)
+            {
                 return Group::Prefix;
             }
             // A single-character alias such as "=" also honours prefixes().
@@ -431,13 +442,18 @@ pub fn route(raw: &str, config: &RuntoyConfig, bindings: &HashMap<String, String
         tracing::trace!(prefix = %character, "routing by explicit prefix");
         return Routing::Prefix {
             character,
-            provider: config.provider_for_prefix(character).map(|id| id.to_string()),
+            provider: config
+                .provider_for_prefix(character)
+                .map(|id| id.to_string()),
         };
     }
 
     if let Some(matched) = config.resolve_alias(raw) {
         let token = matched.alias.text.clone();
-        let target = bindings.get(&token).cloned().unwrap_or_else(|| matched.alias.target.clone());
+        let target = bindings
+            .get(&token)
+            .cloned()
+            .unwrap_or_else(|| matched.alias.target.clone());
         tracing::trace!(alias = %token, target = %target, "routing by alias");
         return Routing::Alias {
             token,
@@ -525,7 +541,10 @@ mod tests {
         }
 
         fn recorded(&self) -> Vec<String> {
-            self.seen.lock().map(|guard| guard.clone()).unwrap_or_default()
+            self.seen
+                .lock()
+                .map(|guard| guard.clone())
+                .unwrap_or_default()
         }
     }
 
@@ -568,7 +587,10 @@ mod tests {
 
     fn config(max_results: usize) -> RuntoyConfig {
         // Struct-update form: clippy denies field_reassign_with_default.
-        RuntoyConfig { max_results, ..RuntoyConfig::default() }
+        RuntoyConfig {
+            max_results,
+            ..RuntoyConfig::default()
+        }
     }
 
     fn empty_bindings() -> HashMap<String, String> {
@@ -578,7 +600,10 @@ mod tests {
     #[test]
     fn prefix_route_sends_the_query_only_to_the_bound_provider() {
         let mut registry = ProviderRegistry::new();
-        registry.register(Box::new(FakeProvider::new("apps", vec![item("apps", "a", 500)])));
+        registry.register(Box::new(FakeProvider::new(
+            "apps",
+            vec![item("apps", "a", 500)],
+        )));
         registry.register(Box::new(FakeProvider::new(
             "websearch",
             vec![item("websearch", "w", 10)],
@@ -593,7 +618,10 @@ mod tests {
                 provider: Some("websearch".to_string()),
             }
         );
-        let websearch = outcome.providers.iter().find(|p| p.provider_id == "websearch");
+        let websearch = outcome
+            .providers
+            .iter()
+            .find(|p| p.provider_id == "websearch");
         assert_eq!(websearch.map(|p| p.group), Some(Group::Prefix));
         let apps = outcome.providers.iter().find(|p| p.provider_id == "apps");
         assert_eq!(apps.map(|p| p.group), Some(Group::Fallback));
@@ -630,8 +658,14 @@ mod tests {
     #[test]
     fn alias_route_uses_the_config_target() {
         let mut registry = ProviderRegistry::new();
-        registry.register(Box::new(FakeProvider::new("apps", vec![item("apps", "a", 900)])));
-        registry.register(Box::new(FakeProvider::new("shell", vec![item("shell", "s", 10)])));
+        registry.register(Box::new(FakeProvider::new(
+            "apps",
+            vec![item("apps", "a", 900)],
+        )));
+        registry.register(Box::new(FakeProvider::new(
+            "shell",
+            vec![item("shell", "s", 10)],
+        )));
 
         let outcome = registry.search("> calc 1+1", &config(8));
 
@@ -653,8 +687,14 @@ mod tests {
     #[test]
     fn indirect_word_alias_needs_its_trailing_space() {
         let mut registry = ProviderRegistry::new();
-        registry.register(Box::new(FakeProvider::new("files", vec![item("files", "f", 10)])));
-        registry.register(Box::new(FakeProvider::new("apps", vec![item("apps", "a", 10)])));
+        registry.register(Box::new(FakeProvider::new(
+            "files",
+            vec![item("files", "f", 10)],
+        )));
+        registry.register(Box::new(FakeProvider::new(
+            "apps",
+            vec![item("apps", "a", 10)],
+        )));
 
         let without_space = registry.search("filex", &config(8));
         assert_eq!(without_space.routing, Routing::None);
@@ -668,15 +708,24 @@ mod tests {
             }
             other => panic!("expected alias routing, got {other:?}"),
         }
-        let files = with_space.providers.iter().find(|p| p.provider_id == "files");
+        let files = with_space
+            .providers
+            .iter()
+            .find(|p| p.provider_id == "files");
         assert_eq!(files.map(|p| p.group), Some(Group::Prefix));
     }
 
     #[test]
     fn prefix_group_is_ordered_before_fallback_even_with_a_lower_score() {
         let mut registry = ProviderRegistry::new();
-        registry.register(Box::new(FakeProvider::new("apps", vec![item("apps", "high", 900)])));
-        registry.register(Box::new(FakeProvider::new("shell", vec![item("shell", "low", 1)])));
+        registry.register(Box::new(FakeProvider::new(
+            "apps",
+            vec![item("apps", "high", 900)],
+        )));
+        registry.register(Box::new(FakeProvider::new(
+            "shell",
+            vec![item("shell", "low", 1)],
+        )));
 
         let outcome = registry.search("> whatever", &config(8));
         assert_eq!(outcome.items.first().map(|i| i.id.as_str()), Some("low"));
@@ -688,7 +737,11 @@ mod tests {
         let mut registry = ProviderRegistry::new();
         registry.register(Box::new(FakeProvider::new(
             "apps",
-            vec![item("apps", "mid", 200), item("apps", "top", 700), item("apps", "bottom", 5)],
+            vec![
+                item("apps", "mid", 200),
+                item("apps", "top", 700),
+                item("apps", "bottom", 5),
+            ],
         )));
 
         let outcome = registry.search("anything", &config(8));
@@ -699,8 +752,14 @@ mod tests {
     #[test]
     fn equal_scores_keep_registration_order() {
         let mut registry = ProviderRegistry::new();
-        registry.register(Box::new(FakeProvider::new("first", vec![item("first", "1", 100)])));
-        registry.register(Box::new(FakeProvider::new("second", vec![item("second", "2", 100)])));
+        registry.register(Box::new(FakeProvider::new(
+            "first",
+            vec![item("first", "1", 100)],
+        )));
+        registry.register(Box::new(FakeProvider::new(
+            "second",
+            vec![item("second", "2", 100)],
+        )));
 
         let outcome = registry.search("x", &config(8));
         let ids: Vec<&str> = outcome.items.iter().map(|i| i.id.as_str()).collect();
@@ -724,7 +783,11 @@ mod tests {
         assert_eq!(ids, vec!["shared", "unique-a"]);
         assert_eq!(outcome.duplicates_dropped, 1);
         // The surviving copy is the higher-scoring one.
-        let shared = outcome.items.iter().find(|i| i.id == "shared").expect("shared present");
+        let shared = outcome
+            .items
+            .iter()
+            .find(|i| i.id == "shared")
+            .expect("shared present");
         assert_eq!(shared.score, 400);
     }
 
@@ -750,7 +813,10 @@ mod tests {
     #[test]
     fn a_zero_limit_is_treated_as_one_rather_than_panicking() {
         let mut registry = ProviderRegistry::new();
-        registry.register(Box::new(FakeProvider::new("apps", vec![item("apps", "a", 10)])));
+        registry.register(Box::new(FakeProvider::new(
+            "apps",
+            vec![item("apps", "a", 10)],
+        )));
         let outcome = registry.search("x", &config(0));
         assert_eq!(outcome.items.len(), 1);
     }
@@ -759,8 +825,10 @@ mod tests {
     fn an_empty_query_is_answered_from_defaults() {
         let mut registry = ProviderRegistry::new();
         registry.register(Box::new(
-            FakeProvider::new("apps", vec![item("apps", "from-search", 999)])
-                .with_defaults(vec![item("apps", "default-a", 1), item("apps", "default-b", 1)]),
+            FakeProvider::new("apps", vec![item("apps", "from-search", 999)]).with_defaults(vec![
+                item("apps", "default-a", 1),
+                item("apps", "default-b", 1),
+            ]),
         ));
 
         let outcome = registry.search("", &config(8));
@@ -808,7 +876,10 @@ mod tests {
         registry.register(Box::new(
             FakeProvider::new("apps", vec![item("apps", "a", 500)]).with_prefixes(&['@']),
         ));
-        registry.register(Box::new(FakeProvider::new("other", vec![item("other", "o", 1)])));
+        registry.register(Box::new(FakeProvider::new(
+            "other",
+            vec![item("other", "o", 1)],
+        )));
 
         let outcome = registry.search("@ apps", &config(8));
         assert_eq!(outcome.routing.character(), Some('@'));
@@ -818,7 +889,10 @@ mod tests {
     #[test]
     fn plans_are_independent_of_execution_for_async_callers() {
         let mut registry = ProviderRegistry::new();
-        registry.register(Box::new(FakeProvider::new("apps", vec![item("apps", "a", 10)])));
+        registry.register(Box::new(FakeProvider::new(
+            "apps",
+            vec![item("apps", "a", 10)],
+        )));
 
         let plans = registry.plan("> x", &config(8));
         assert_eq!(plans.len(), 1);
@@ -895,8 +969,7 @@ mod tests {
         config.prefixes.clear();
         let mut registry = ProviderRegistry::new();
         registry.register(Box::new(
-            FakeProvider::new("websearch", vec![item("websearch", "w", 1)])
-                .with_prefixes(&['?']),
+            FakeProvider::new("websearch", vec![item("websearch", "w", 1)]).with_prefixes(&['?']),
         ));
         let outcome = registry.search("? rust", &config);
         assert_eq!(outcome.routing.target(), None);
@@ -906,9 +979,20 @@ mod tests {
     #[test]
     fn routing_target_accessor_matches_the_variant() {
         assert_eq!(Routing::None.target(), None);
-        assert_eq!(Routing::Prefix { character: '>', provider: None }.target(), None);
         assert_eq!(
-            Routing::Prefix { character: '>', provider: Some("shell".into()) }.target(),
+            Routing::Prefix {
+                character: '>',
+                provider: None
+            }
+            .target(),
+            None
+        );
+        assert_eq!(
+            Routing::Prefix {
+                character: '>',
+                provider: Some("shell".into())
+            }
+            .target(),
             Some("shell")
         );
         assert_eq!(
@@ -917,10 +1001,17 @@ mod tests {
                 target: "files".into(),
                 rest: String::new(),
             }
-                .target(),
+            .target(),
             Some("files")
         );
-        assert_eq!(Routing::Prefix { character: '@', provider: None }.character(), Some('@'));
+        assert_eq!(
+            Routing::Prefix {
+                character: '@',
+                provider: None
+            }
+            .character(),
+            Some('@')
+        );
         assert_eq!(Routing::None.character(), None);
     }
 }

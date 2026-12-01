@@ -165,7 +165,11 @@ unsafe extern "system" fn enum_proc(
     // SAFETY: lparam carries the Vec pointer established by enumerate_monitors,
     // which stays alive for the duration of the synchronous enumeration.
     let sink = unsafe { &mut *(lparam.0 as *mut Vec<MonitorInfo>) };
-    sink.push(MonitorInfo::from_parts(hmonitor.0 as isize, &info, BASE_DPI));
+    sink.push(MonitorInfo::from_parts(
+        hmonitor.0 as isize,
+        &info,
+        BASE_DPI,
+    ));
     TRUE
 }
 
@@ -228,7 +232,11 @@ fn info_for(hmonitor: HMONITOR) -> Result<MonitorInfo, MonitorError> {
     if !unsafe { GetMonitorInfoW(hmonitor, &mut info) }.as_bool() {
         return Err(MonitorError::Info);
     }
-    Ok(MonitorInfo::from_parts(hmonitor.0 as isize, &info, BASE_DPI))
+    Ok(MonitorInfo::from_parts(
+        hmonitor.0 as isize,
+        &info,
+        BASE_DPI,
+    ))
 }
 
 /// Effective DPI for a window, falling back to 96 when the system reports none.

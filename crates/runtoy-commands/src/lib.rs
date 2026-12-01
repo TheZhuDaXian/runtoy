@@ -29,10 +29,10 @@ pub mod web_search;
 
 use runtoy_types::{Action, Icon, Item, Provider, Query};
 
-pub use calculator::{CalcError, format_result};
+pub use calculator::{format_result, CalcError};
 pub use system::{SystemCommand, SystemProvider};
 pub use time_date::TimeProvider;
-pub use web_search::{WebSearchEngine, WebSearchProvider, percent_encode};
+pub use web_search::{percent_encode, WebSearchEngine, WebSearchProvider};
 
 /// The activation character that forces calculator mode.
 ///
@@ -87,7 +87,6 @@ impl Provider for CalculatorProvider {
     fn name(&self) -> &str {
         "Calculator"
     }
-
 
     fn search(&self, query: &Query, limit: usize) -> Vec<Item> {
         if limit == 0 {

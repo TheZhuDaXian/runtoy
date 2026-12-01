@@ -249,7 +249,10 @@ mod tests {
         }
 
         fn queries(&self) -> Vec<String> {
-            self.queries.lock().map(|guard| guard.clone()).unwrap_or_default()
+            self.queries
+                .lock()
+                .map(|guard| guard.clone())
+                .unwrap_or_default()
         }
     }
 
@@ -310,11 +313,18 @@ mod tests {
     #[test]
     fn typing_the_same_text_twice_does_not_search_again() {
         let mut registry = ProviderRegistry::new();
-        registry.register(Box::new(FakeProvider::new("fake", vec![item("a", 1, Action::None)])));
+        registry.register(Box::new(FakeProvider::new(
+            "fake",
+            vec![item("a", 1, Action::None)],
+        )));
         let mut palette = palette_with(registry);
 
-        assert!(!palette.handle(AppEvent::QueryChanged("x".to_string())).is_empty());
-        assert!(palette.handle(AppEvent::QueryChanged("x".to_string())).is_empty());
+        assert!(!palette
+            .handle(AppEvent::QueryChanged("x".to_string()))
+            .is_empty());
+        assert!(palette
+            .handle(AppEvent::QueryChanged("x".to_string()))
+            .is_empty());
     }
 
     #[test]
@@ -340,7 +350,10 @@ mod tests {
     #[test]
     fn hide_resets_and_asks_the_window_to_close() {
         let mut registry = ProviderRegistry::new();
-        registry.register(Box::new(FakeProvider::new("fake", vec![item("a", 1, Action::None)])));
+        registry.register(Box::new(FakeProvider::new(
+            "fake",
+            vec![item("a", 1, Action::None)],
+        )));
         let mut palette = palette_with(registry);
 
         palette.handle(AppEvent::QueryChanged("x".to_string()));
@@ -390,14 +403,16 @@ mod tests {
             vec![item("copy-me", 10, Action::Internal("record".to_string()))],
         )));
         let mut palette = palette_with(registry);
-        palette.executor_mut().register_fn("record", |argument| {
-            Ok(format!("recorded {argument}"))
-        });
+        palette
+            .executor_mut()
+            .register_fn("record", |argument| Ok(format!("recorded {argument}")));
         palette.handle(AppEvent::QueryChanged("x".to_string()));
 
         let effects = palette.handle(AppEvent::Execute);
         assert!(effects.contains(&PaletteEffect::HideWindow));
-        assert!(effects.iter().any(|effect| matches!(effect, PaletteEffect::Notify(_))));
+        assert!(effects
+            .iter()
+            .any(|effect| matches!(effect, PaletteEffect::Notify(_))));
     }
 
     #[test]
@@ -405,14 +420,21 @@ mod tests {
         let mut registry = ProviderRegistry::new();
         registry.register(Box::new(FakeProvider::new(
             "fake",
-            vec![item("broken", 10, Action::Internal("missing-key".to_string()))],
+            vec![item(
+                "broken",
+                10,
+                Action::Internal("missing-key".to_string()),
+            )],
         )));
         let mut palette = palette_with(registry);
         palette.handle(AppEvent::QueryChanged("x".to_string()));
 
         let effects = palette.handle(AppEvent::Execute);
 
-        assert!(!effects.contains(&PaletteEffect::HideWindow), "must stay open on failure");
+        assert!(
+            !effects.contains(&PaletteEffect::HideWindow),
+            "must stay open on failure"
+        );
         assert!(effects.contains(&PaletteEffect::Render));
         let reported = effects.iter().any(|effect| match effect {
             PaletteEffect::Report(message) => message.contains("missing-key"),
@@ -440,8 +462,12 @@ mod tests {
             ],
         )));
         let mut palette = palette_with(registry);
-        palette.executor_mut().register_fn("a", |_| Ok("ran a".to_string()));
-        palette.executor_mut().register_fn("b", |_| Ok("ran b".to_string()));
+        palette
+            .executor_mut()
+            .register_fn("a", |_| Ok("ran a".to_string()));
+        palette
+            .executor_mut()
+            .register_fn("b", |_| Ok("ran b".to_string()));
         palette.handle(AppEvent::QueryChanged("x".to_string()));
 
         let _ = palette.handle(AppEvent::ExecuteIndex(1));
@@ -451,7 +477,10 @@ mod tests {
     #[test]
     fn refresh_reruns_the_search_with_the_same_query() {
         let mut registry = ProviderRegistry::new();
-        registry.register(Box::new(FakeProvider::new("fake", vec![item("a", 1, Action::None)])));
+        registry.register(Box::new(FakeProvider::new(
+            "fake",
+            vec![item("a", 1, Action::None)],
+        )));
         let mut palette = palette_with(registry);
         palette.handle(AppEvent::QueryChanged("keep".to_string()));
 
@@ -475,7 +504,10 @@ mod tests {
         palette.handle(AppEvent::QueryChanged("x".to_string()));
         assert_eq!(palette.snapshot().items.len(), 3);
 
-        let config = RuntoyConfig { max_results: 1, ..RuntoyConfig::default() };
+        let config = RuntoyConfig {
+            max_results: 1,
+            ..RuntoyConfig::default()
+        };
         let effects = palette.set_config(config);
 
         assert_eq!(effects, vec![PaletteEffect::Render]);

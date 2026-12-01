@@ -145,7 +145,10 @@ mod tests {
     fn parses_url_and_icon() {
         let s = parse(SAMPLE);
         assert_eq!(s.url.as_deref(), Some("https://github.com/"));
-        assert_eq!(s.icon_file.as_deref(), Some(r"C:\Windows\System32\SHELL32.dll"));
+        assert_eq!(
+            s.icon_file.as_deref(),
+            Some(r"C:\Windows\System32\SHELL32.dll")
+        );
         assert_eq!(s.icon_index, Some(13));
         assert!(!s.is_empty());
     }
@@ -191,7 +194,10 @@ mod tests {
 
     #[test]
     fn decodes_utf8_without_bom() {
-        assert_eq!(decode_text("URL=https://中文.test".as_bytes()), "URL=https://中文.test");
+        assert_eq!(
+            decode_text("URL=https://中文.test".as_bytes()),
+            "URL=https://中文.test"
+        );
     }
 
     #[test]

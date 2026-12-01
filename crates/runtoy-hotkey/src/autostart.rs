@@ -80,9 +80,7 @@ fn open_run_key(access: REG_SAM_FLAGS) -> Result<HKEY, AutostartError> {
     let mut key = HKEY::default();
     // SAFETY: key is a valid out-parameter and RUN_KEY is a static,
     // NUL-terminated UTF-16 buffer.
-    let status = unsafe {
-        RegOpenKeyExW(HKEY_CURRENT_USER, RUN_KEY, Some(0), access, &mut key)
-    };
+    let status = unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, RUN_KEY, Some(0), access, &mut key) };
     if status == ERROR_SUCCESS {
         Ok(key)
     } else {

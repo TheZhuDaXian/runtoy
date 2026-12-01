@@ -161,7 +161,9 @@ mod tests {
         let parsed = message(r#"{"type":"query_changed","text":"记事本 note"}"#);
         assert_eq!(
             parsed,
-            BridgeMessage::QueryChanged { text: "记事本 note".to_string() }
+            BridgeMessage::QueryChanged {
+                text: "记事本 note".to_string()
+            }
         );
         assert_eq!(
             parsed.to_event(),
@@ -179,12 +181,18 @@ mod tests {
             message(r#"{"type":"select_index","index":3}"#).to_event(),
             Some(AppEvent::SelectIndex(3))
         );
-        assert_eq!(message(r#"{"type":"execute"}"#).to_event(), Some(AppEvent::Execute));
+        assert_eq!(
+            message(r#"{"type":"execute"}"#).to_event(),
+            Some(AppEvent::Execute)
+        );
         assert_eq!(
             message(r#"{"type":"execute_index","index":2}"#).to_event(),
             Some(AppEvent::ExecuteIndex(2))
         );
-        assert_eq!(message(r#"{"type":"hide"}"#).to_event(), Some(AppEvent::Hide));
+        assert_eq!(
+            message(r#"{"type":"hide"}"#).to_event(),
+            Some(AppEvent::Hide)
+        );
     }
 
     #[test]
@@ -195,7 +203,10 @@ mod tests {
     #[test]
     fn an_unknown_message_type_is_rejected_rather_than_ignored() {
         let result = serde_json::from_str::<BridgeMessage>(r#"{"type":"nonsense"}"#);
-        assert!(result.is_err(), "an unknown message must not silently do nothing");
+        assert!(
+            result.is_err(),
+            "an unknown message must not silently do nothing"
+        );
     }
 
     #[test]

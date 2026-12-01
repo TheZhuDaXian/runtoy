@@ -194,7 +194,9 @@ impl AppState {
         let current = i64::try_from(self.selected.unwrap_or(0)).unwrap_or(0);
         let delta = i64::try_from(delta).unwrap_or(0);
         let next = current.saturating_add(delta).rem_euclid(count);
-        self.selected = usize::try_from(next).ok().filter(|index| *index < self.items.len());
+        self.selected = usize::try_from(next)
+            .ok()
+            .filter(|index| *index < self.items.len());
         if self.selected.is_none() {
             // Only reachable if the index could not be represented at all; showing
             // the first row beats showing nothing selected.
@@ -287,8 +289,14 @@ mod tests {
         state.set_query("chrom");
 
         assert!(!state.apply_results(stale, outcome(&["old"])));
-        assert!(state.visible_results().is_empty(), "a stale answer must not repaint the list");
-        assert!(state.is_loading(), "still waiting for the current generation");
+        assert!(
+            state.visible_results().is_empty(),
+            "a stale answer must not repaint the list"
+        );
+        assert!(
+            state.is_loading(),
+            "still waiting for the current generation"
+        );
 
         assert!(state.apply_results(state.generation(), outcome(&["chrome"])));
         assert_eq!(state.visible_results().len(), 1);

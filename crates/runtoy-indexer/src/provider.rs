@@ -220,7 +220,11 @@ fn collect_hits<'a>(
     // between refreshes.
     hits.sort_by(|a, b| {
         b.0.cmp(&a.0)
-            .then_with(|| a.1.display_name.to_lowercase().cmp(&b.1.display_name.to_lowercase()))
+            .then_with(|| {
+                a.1.display_name
+                    .to_lowercase()
+                    .cmp(&b.1.display_name.to_lowercase())
+            })
             .then_with(|| a.1.id.cmp(&b.1.id))
     });
     hits.truncate(limit);
@@ -332,7 +336,12 @@ mod tests {
     #[test]
     fn search_matches_on_the_display_name() {
         let p = provider(vec![
-            app("Notepad", r"C:\Windows\notepad.exe", AppKind::StartMenu, None),
+            app(
+                "Notepad",
+                r"C:\Windows\notepad.exe",
+                AppKind::StartMenu,
+                None,
+            ),
             app("Paint", r"C:\Windows\mspaint.exe", AppKind::StartMenu, None),
         ]);
         let items = p.search(&Query::parse("notepad"), 10);
@@ -421,7 +430,12 @@ mod tests {
     fn alias_expansion_keeps_trailing_words_as_filters() {
         let p = provider(vec![
             app("Visual Studio Code", "code.exe", AppKind::StartMenu, None),
-            app("Visual Studio Code Insiders", "code-insiders.exe", AppKind::StartMenu, None),
+            app(
+                "Visual Studio Code Insiders",
+                "code-insiders.exe",
+                AppKind::StartMenu,
+                None,
+            ),
         ]);
         let mut aliases = AliasMap::new();
         aliases.insert("code", "Visual Studio Code");

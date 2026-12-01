@@ -222,6 +222,9 @@ mod tests {
     fn non_empty_trims_and_filters() {
         assert_eq!(non_empty("  ".to_string()), None);
         assert_eq!(non_empty("\n\t".to_string()), None);
-        assert_eq!(non_empty("  calc.exe ".to_string()), Some("calc.exe".to_string()));
+        assert_eq!(
+            non_empty("  calc.exe ".to_string()),
+            Some("calc.exe".to_string())
+        );
     }
 }

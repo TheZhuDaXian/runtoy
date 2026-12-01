@@ -150,8 +150,7 @@ mod tests {
 
     #[test]
     fn rejects_overlong_lines() {
-        let mut reader =
-            JsonLineReader::new(Cursor::new(b"0123456789\n".to_vec())).with_max_len(4);
+        let mut reader = JsonLineReader::new(Cursor::new(b"0123456789\n".to_vec())).with_max_len(4);
         assert!(matches!(
             reader.next_line(),
             Err(SdkError::LineTooLong { limit: 4 })

@@ -278,10 +278,7 @@ fn fallback_name_from_aumid(aumid: &str) -> String {
 ///
 /// Pure, so it is compiled and tested in both feature configurations.
 fn is_usable_name(name: &str) -> bool {
-    !name.is_empty()
-        && !name.starts_with("ms-resource:")
-        && !name.starts_with("@{")
-        && name != "@"
+    !name.is_empty() && !name.starts_with("ms-resource:") && !name.starts_with("@{") && name != "@"
 }
 
 /// Start a packaged app by AUMID.
@@ -343,7 +340,10 @@ pub fn activate(aumid: &str) -> Result<(), IndexError> {
         Ok(_pid) => Ok(()),
         Err(err) => Err(IndexError::Activation {
             aumid: aumid.to_string(),
-            reason: format!("ActivateApplication failed (HRESULT {:#010X})", err.code().0),
+            reason: format!(
+                "ActivateApplication failed (HRESULT {:#010X})",
+                err.code().0
+            ),
         }),
     }
 }

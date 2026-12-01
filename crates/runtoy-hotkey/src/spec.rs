@@ -278,7 +278,9 @@ mod tests {
 
     #[test]
     fn accepts_named_keys() {
-        for name in ["Enter", "Esc", "Tab", "Space", "Up", "Down", "Left", "Right", "PageUp"] {
+        for name in [
+            "Enter", "Esc", "Tab", "Space", "Up", "Down", "Left", "Right", "PageUp",
+        ] {
             let spec =
                 HotkeySpec::parse(name).unwrap_or_else(|e| panic!("{name} should parse: {e}"));
             assert_eq!(spec.modifiers, 0);
@@ -293,7 +295,10 @@ mod tests {
             HotkeySpec::parse("Ctrl+Nope"),
             Err(HotkeyParseError::UnknownKey(_))
         ));
-        assert_eq!(HotkeySpec::parse("Ctrl+Shift"), Err(HotkeyParseError::MissingKey));
+        assert_eq!(
+            HotkeySpec::parse("Ctrl+Shift"),
+            Err(HotkeyParseError::MissingKey)
+        );
         assert!(matches!(
             HotkeySpec::parse("Ctrl+Control+A"),
             Err(HotkeyParseError::DuplicateModifier(_))
@@ -317,7 +322,13 @@ mod tests {
 
     #[test]
     fn canonical_form_round_trips() {
-        for original in ["Win+Alt+Space", "Ctrl+Shift+Space", "Ctrl+Alt+K", "F5", "Win+Shift+S"] {
+        for original in [
+            "Win+Alt+Space",
+            "Ctrl+Shift+Space",
+            "Ctrl+Alt+K",
+            "F5",
+            "Win+Shift+S",
+        ] {
             let spec = HotkeySpec::parse(original).expect("original parses");
             let printed = spec.to_string_canonical();
             let reparsed = HotkeySpec::parse(&printed)

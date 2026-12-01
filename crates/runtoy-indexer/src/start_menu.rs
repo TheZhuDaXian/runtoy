@@ -266,7 +266,12 @@ impl<'a> EntryBuilder<'a> {
             .filter(|icon| icon.is_file())
             .map(Icon::File)
             .unwrap_or_else(|| Icon::File(path.to_path_buf()));
-        self.add_entry(conv::display_name_from(&stem, ""), path.to_path_buf(), None, icon);
+        self.add_entry(
+            conv::display_name_from(&stem, ""),
+            path.to_path_buf(),
+            None,
+            icon,
+        );
     }
 
     /// Record one candidate entry, dropping exact duplicates of an earlier one.

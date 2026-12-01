@@ -12,10 +12,10 @@
 //!    that still increments the reference count, so it must be uninitialised
 //!    too. A failed call must **not** be uninitialised.
 
-use windows::core::{Interface, IUnknown, GUID};
+use windows::core::{IUnknown, Interface, GUID};
 use windows::Win32::Foundation::RPC_E_CHANGED_MODE;
 use windows::Win32::System::Com::{
-    CoCreateInstance, CoInitializeEx, CoUninitialize, COINIT, CLSCTX,
+    CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX, COINIT,
 };
 
 /// `COINIT_APARTMENTTHREADED` as a raw value.
@@ -129,7 +129,10 @@ mod tests {
         assert_eq!(CLSID_SHELL_LINK.data1, 0x0002_1401);
         assert_eq!(CLSID_SHELL_LINK.data2, 0x0000);
         assert_eq!(CLSID_SHELL_LINK.data3, 0x0000);
-        assert_eq!(CLSID_SHELL_LINK.data4, [0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46]);
+        assert_eq!(
+            CLSID_SHELL_LINK.data4,
+            [0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46]
+        );
     }
 
     #[test]

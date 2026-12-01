@@ -390,7 +390,10 @@ mod tests {
     fn config_paths_join_the_file_name() {
         let paths = ConfigPaths::from_dir(r"C:\Users\x\AppData\Roaming\Runtoy");
         assert!(paths.config_file().ends_with("config.toml"));
-        assert_eq!(paths.directory().file_name().and_then(|s| s.to_str()), Some("Runtoy"));
+        assert_eq!(
+            paths.directory().file_name().and_then(|s| s.to_str()),
+            Some("Runtoy")
+        );
     }
 
     #[test]
@@ -400,7 +403,10 @@ mod tests {
         assert!(!paths.config_file().exists());
         let (store, warning) = ConfigStore::load(paths.clone());
         assert!(warning.is_none(), "first run must not warn");
-        assert!(paths.config_file().exists(), "default config must be written");
+        assert!(
+            paths.config_file().exists(),
+            "default config must be written"
+        );
         assert_eq!(store.current(), RuntoyConfig::default());
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -412,7 +418,11 @@ mod tests {
         std::fs::write(paths.config_file(), "this is not toml {{{").expect("write bad file");
         let (store, warning) = ConfigStore::load(paths.clone());
         assert!(warning.is_some(), "a broken file must be reported");
-        assert_eq!(store.current(), RuntoyConfig::default(), "must fall back to defaults");
+        assert_eq!(
+            store.current(),
+            RuntoyConfig::default(),
+            "must fall back to defaults"
+        );
         // The broken file is left alone so the user can fix it.
         assert!(paths.config_file().exists());
         let _ = std::fs::remove_dir_all(&dir);
@@ -454,7 +464,11 @@ mod tests {
         let (store, _w) = ConfigStore::load(paths.clone());
         std::fs::write(paths.config_file(), "not valid toml ][").expect("write");
         assert!(store.reload().is_err(), "reload must report the error");
-        assert_eq!(store.current(), RuntoyConfig::default(), "old config survives");
+        assert_eq!(
+            store.current(),
+            RuntoyConfig::default(),
+            "old config survives"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -463,7 +477,11 @@ mod tests {
         let dir = scratch();
         let paths = ConfigPaths::from_dir(&dir);
         let (store, _w) = ConfigStore::load(paths.clone());
-        assert_eq!(store.reload().expect("reload"), false, "nothing changed yet");
+        assert_eq!(
+            store.reload().expect("reload"),
+            false,
+            "nothing changed yet"
+        );
         let mut config = store.current();
         config.max_results = 20;
         write_config(&paths, &config).expect("write");
@@ -513,7 +531,10 @@ mod tests {
             }
             std::thread::sleep(Duration::from_millis(25));
         }
-        assert!(seen, "hot reload should publish the externally written value");
+        assert!(
+            seen,
+            "hot reload should publish the externally written value"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

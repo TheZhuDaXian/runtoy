@@ -30,10 +30,7 @@ pub enum AppEvent {
 impl AppEvent {
     /// True when the event changes what the user sees.
     pub fn is_navigation(&self) -> bool {
-        matches!(
-            self,
-            AppEvent::MoveSelection(_) | AppEvent::SelectIndex(_)
-        )
+        matches!(self, AppEvent::MoveSelection(_) | AppEvent::SelectIndex(_))
     }
 
     /// A short name for logs and tests.

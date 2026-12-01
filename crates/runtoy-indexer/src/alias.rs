@@ -234,7 +234,9 @@ mod tests {
 
     #[test]
     fn leading_and_trailing_whitespace_is_trimmed() {
-        let e = sample().expand("   code    my file   ").expect("should fire");
+        let e = sample()
+            .expand("   code    my file   ")
+            .expect("should fire");
         assert_eq!(e.rest, "my file");
         assert_eq!(e.tokens.last().map(String::as_str), Some("file"));
     }

@@ -128,7 +128,10 @@ impl WebSearchProvider {
         if rest.is_empty() {
             return None;
         }
-        let engine = self.engines.iter().find(|e| e.keyword.eq_ignore_ascii_case(head))?;
+        let engine = self
+            .engines
+            .iter()
+            .find(|e| e.keyword.eq_ignore_ascii_case(head))?;
         Some((engine, rest.to_string()))
     }
 }
@@ -225,7 +228,10 @@ mod tests {
 
     #[test]
     fn percent_encode_mixed_chinese_query() {
-        assert_eq!(percent_encode("天气 预报"), "%E5%A4%A9%E6%B0%94%20%E9%A2%84%E6%8A%A5");
+        assert_eq!(
+            percent_encode("天气 预报"),
+            "%E5%A4%A9%E6%B0%94%20%E9%A2%84%E6%8A%A5"
+        );
     }
 
     #[test]
@@ -270,7 +276,9 @@ mod tests {
         let p = WebSearchProvider::with_defaults();
         let q = Query::parse("bd");
         let items = p.search(&q, 8);
-        assert!(items.iter().all(|i| !matches!(i.action, Action::OpenUrl(_))));
+        assert!(items
+            .iter()
+            .all(|i| !matches!(i.action, Action::OpenUrl(_))));
     }
 
     #[test]

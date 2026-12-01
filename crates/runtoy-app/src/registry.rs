@@ -643,7 +643,10 @@ mod tests {
 
         let outcome = registry.search("?? rust", &config(8));
         match outcome.routing {
-            Routing::Prefix { character, provider } => {
+            Routing::Prefix {
+                character,
+                provider,
+            } => {
                 assert_eq!(character, '?');
                 assert_eq!(provider.as_deref(), Some("websearch"));
             }
@@ -701,7 +704,11 @@ mod tests {
 
         let with_space = registry.search("file report.txt", &config(8));
         match &with_space.routing {
-            Routing::Alias { token, target, rest } => {
+            Routing::Alias {
+                token,
+                target,
+                rest,
+            } => {
                 assert_eq!(token, "file");
                 assert_eq!(target, "files");
                 assert_eq!(rest, "report.txt");

@@ -65,16 +65,16 @@ pub fn parse(path: &Path) -> Result<Option<ShortcutTarget>, IndexError> {
     // An unreadable file is a real error, reported so the caller can log it.
     std::fs::File::open(path).map_err(|err| IndexError::io(path, err))?;
 
-    let apartment = ApartmentGuard::enter()
-        .map_err(|hr| IndexError::Hresult { operation: "CoInitializeEx", hr })?;
-
-    let link = com::create_inproc::<windows::Win32::UI::Shell::IShellLinkW>(
-        &com::CLSID_SHELL_LINK,
-    )
-    .map_err(|err| IndexError::Hresult {
-        operation: "CoCreateInstance(CLSID_ShellLink)",
-        hr: err.code().0,
+    let apartment = ApartmentGuard::enter().map_err(|hr| IndexError::Hresult {
+        operation: "CoInitializeEx",
+        hr,
     })?;
+
+    let link = com::create_inproc::<windows::Win32::UI::Shell::IShellLinkW>(&com::CLSID_SHELL_LINK)
+        .map_err(|err| IndexError::Hresult {
+            operation: "CoCreateInstance(CLSID_ShellLink)",
+            hr: err.code().0,
+        })?;
 
     let persist: IPersistFile = link.cast().map_err(|err| IndexError::Hresult {
         operation: "IShellLinkW as IPersistFile",

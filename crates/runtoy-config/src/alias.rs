@@ -183,17 +183,15 @@ mod tests {
 
     #[test]
     fn default_alias_set_matches_powertoys() {
-        let texts: Vec<&str> = AliasTable::defaults()
-            .entries()
-            .iter()
-            .map(|a| a.text.as_str())
-            .collect();
+        // The table must outlive the &str borrows taken from its entries.
+        let table = AliasTable::defaults();
+        let texts: Vec<&str> = table.entries().iter().map(|a| a.text.as_str()).collect();
         for expected in [">", "=", "$", ":", "<", "??", ")", "file"] {
             assert!(texts.contains(&expected), "missing alias {expected}");
         }
         assert!(!texts.contains(&"?"), "a bare ? must not be an alias");
         // "file" must be the indirect one.
-        let file = AliasTable::defaults()
+        let file = table
             .entries()
             .iter()
             .find(|a| a.text == "file")

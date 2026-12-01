@@ -245,7 +245,10 @@ mod tests {
     }
 
     fn outcome(ids: &[&str]) -> SearchOutcome {
-        SearchOutcome { items: ids.iter().map(|id| item(id)).collect(), ..SearchOutcome::default() }
+        SearchOutcome {
+            items: ids.iter().map(|id| item(id)).collect(),
+            ..SearchOutcome::default()
+        }
     }
 
     #[test]

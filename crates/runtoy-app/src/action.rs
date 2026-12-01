@@ -273,14 +273,19 @@ impl ActionExecutor {
 
         let Some(handler) = self.handlers.get(key) else {
             tracing::warn!(key = %key, "internal action has no handler");
-            return Err(ExecuteError::UnknownInternal { key: key.to_string() });
+            return Err(ExecuteError::UnknownInternal {
+                key: key.to_string(),
+            });
         };
 
         let detail = handler(argument).map_err(|reason| ExecuteError::InternalFailed {
             key: key.to_string(),
             reason,
         })?;
-        Ok(ActionOutcome::Handled { key: key.to_string(), detail })
+        Ok(ActionOutcome::Handled {
+            key: key.to_string(),
+            detail,
+        })
     }
 }
 
@@ -345,7 +350,9 @@ pub mod externals {
             // SAFETY: GetLastError reads thread-local state and has no
             // preconditions; it is called immediately after the failing API.
             let last = unsafe { windows::Win32::Foundation::GetLastError().0 };
-            Err(format!("ShellExecuteW returned {code} (Win32 error {last})"))
+            Err(format!(
+                "ShellExecuteW returned {code} (Win32 error {last})"
+            ))
         }
     }
 
@@ -506,7 +513,10 @@ mod tests {
             .expect("handler is registered");
         assert_eq!(
             outcome,
-            ActionOutcome::Handled { key: "echo".to_string(), detail: "one two".to_string() }
+            ActionOutcome::Handled {
+                key: "echo".to_string(),
+                detail: "one two".to_string(),
+            }
         );
     }
 
@@ -519,7 +529,10 @@ mod tests {
             .expect("registered");
         assert_eq!(
             outcome,
-            ActionOutcome::Handled { key: "reload".to_string(), detail: "[]".to_string() }
+            ActionOutcome::Handled {
+                key: "reload".to_string(),
+                detail: "[]".to_string(),
+            }
         );
     }
 
@@ -571,7 +584,10 @@ mod tests {
         let outcome = executor.execute(&Action::Internal("k".to_string())).expect("registered");
         assert_eq!(
             outcome,
-            ActionOutcome::Handled { key: "k".to_string(), detail: "first".to_string() }
+            ActionOutcome::Handled {
+                key: "k".to_string(),
+                detail: "first".to_string(),
+            }
         );
     }
 
@@ -604,7 +620,10 @@ mod tests {
         );
         assert_eq!(
             executor
-                .execute(&Action::Spawn { program: PathBuf::new(), args: Vec::new() })
+                .execute(&Action::Spawn {
+                    program: PathBuf::new(),
+                    args: Vec::new(),
+                })
                 .expect_err("empty"),
             ExecuteError::EmptyTarget("Spawn")
         );
@@ -615,7 +634,10 @@ mod tests {
         let executor = ActionExecutor::new();
         let missing = PathBuf::from("runtoy-definitely-not-a-real-program-xyz");
         let error = executor
-            .execute(&Action::Spawn { program: missing, args: vec!["--help".to_string()] })
+            .execute(&Action::Spawn {
+                program: missing,
+                args: vec!["--help".to_string()],
+            })
             .expect_err("the program does not exist");
         match &error {
             ExecuteError::SpawnFailed { program, .. } => {
@@ -672,7 +694,10 @@ mod tests {
             .expect("no provider to refuse");
         assert_eq!(
             outcome,
-            ActionOutcome::Handled { key: "ping".to_string(), detail: "pong".to_string() }
+            ActionOutcome::Handled {
+                key: "ping".to_string(),
+                detail: "pong".to_string(),
+            }
         );
     }
 

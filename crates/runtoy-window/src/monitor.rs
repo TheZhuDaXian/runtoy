@@ -127,8 +127,18 @@ pub fn enumerate_monitors() -> Result<Vec<MonitorInfo>, MonitorError> {
 fn empty_monitor_info() -> MONITORINFO {
     MONITORINFO {
         cbSize: std::mem::size_of::<MONITORINFO>() as u32,
-        rcMonitor: RECT { left: 0, top: 0, right: 0, bottom: 0 },
-        rcWork: RECT { left: 0, top: 0, right: 0, bottom: 0 },
+        rcMonitor: RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        },
+        rcWork: RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        },
         dwFlags: 0,
     }
 }
@@ -256,8 +266,18 @@ mod tests {
     fn info(rc: (i32, i32, i32, i32), work: (i32, i32, i32, i32), primary: bool) -> MONITORINFO {
         MONITORINFO {
             cbSize: std::mem::size_of::<MONITORINFO>() as u32,
-            rcMonitor: RECT { left: rc.0, top: rc.1, right: rc.2, bottom: rc.3 },
-            rcWork: RECT { left: work.0, top: work.1, right: work.2, bottom: work.3 },
+            rcMonitor: RECT {
+                left: rc.0,
+                top: rc.1,
+                right: rc.2,
+                bottom: rc.3,
+            },
+            rcWork: RECT {
+                left: work.0,
+                top: work.1,
+                right: work.2,
+                bottom: work.3,
+            },
             dwFlags: if primary { MONITORINFOF_PRIMARY } else { 0 },
         }
     }

@@ -104,8 +104,12 @@ impl From<&PaletteEffect> for EffectView {
             PaletteEffect::Render => EffectView::Render,
             PaletteEffect::ShowWindow => EffectView::ShowWindow,
             PaletteEffect::HideWindow => EffectView::HideWindow,
-            PaletteEffect::Notify(message) => EffectView::Notify { message: message.clone() },
-            PaletteEffect::Report(message) => EffectView::Report { message: message.clone() },
+            PaletteEffect::Notify(message) => EffectView::Notify {
+                message: message.clone(),
+            },
+            PaletteEffect::Report(message) => EffectView::Report {
+                message: message.clone(),
+            },
         }
     }
 }

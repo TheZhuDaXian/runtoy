@@ -439,7 +439,11 @@ pub fn route(raw: &str, config: &RuntoyConfig, bindings: &HashMap<String, String
         let token = matched.alias.text.clone();
         let target = bindings.get(&token).cloned().unwrap_or_else(|| matched.alias.target.clone());
         tracing::trace!(alias = %token, target = %target, "routing by alias");
-        return Routing::Alias { token, target, rest: matched.rest.to_string() };
+        return Routing::Alias {
+            token,
+            target,
+            rest: matched.rest.to_string(),
+        };
     }
 
     Routing::None
@@ -584,7 +588,10 @@ mod tests {
 
         assert_eq!(
             outcome.routing,
-            Routing::Prefix { character: '?', provider: Some("websearch".to_string()) }
+            Routing::Prefix {
+                character: '?',
+                provider: Some("websearch".to_string()),
+            }
         );
         let websearch = outcome.providers.iter().find(|p| p.provider_id == "websearch");
         assert_eq!(websearch.map(|p| p.group), Some(Group::Prefix));
@@ -632,7 +639,10 @@ mod tests {
         // the prefix route and resolves through config.provider_for_prefix.
         assert_eq!(
             outcome.routing,
-            Routing::Prefix { character: '>', provider: Some("shell".to_string()) }
+            Routing::Prefix {
+                character: '>',
+                provider: Some("shell".to_string()),
+            }
         );
         let shell = outcome.providers.iter().find(|p| p.provider_id == "shell");
         assert_eq!(shell.map(|p| p.group), Some(Group::Prefix));
@@ -902,7 +912,11 @@ mod tests {
             Some("shell")
         );
         assert_eq!(
-            Routing::Alias { token: "file".into(), target: "files".into(), rest: String::new() }
+            Routing::Alias {
+                token: "file".into(),
+                target: "files".into(),
+                rest: String::new(),
+            }
                 .target(),
             Some("files")
         );

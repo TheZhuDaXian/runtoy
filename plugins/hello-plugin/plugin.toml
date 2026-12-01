@@ -1,0 +1,20 @@
+# Example manifest for the reference plugin.
+#
+# Copy this file next to hello-plugin.exe in
+# %APPDATA%\Runtoy\plugins\hello-plugin\ .
+# Every field is optional; without this file the host falls back to the
+# directory name as the id and to the single .exe inside it as the entry point.
+
+[plugin]
+id = "hello"
+name = "Hello Plugin"
+version = "0.1.0"
+description = "Runtoy 插件协议参考实现"
+entry = "hello-plugin.exe"
+prefixes = ["h"]
+enabled = true
+
+# Everything under [plugin.settings] is handed to the plugin verbatim in the
+# initialize request.
+[plugin.settings]
+greeting = "你好"

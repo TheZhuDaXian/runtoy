@@ -1,0 +1,10 @@
+# Stable-only options: nightly-only keys make `cargo fmt --check` print
+# warnings on the CI toolchain, which is plain stable.
+edition = "2021"
+max_width = 100
+hard_tabs = false
+tab_spaces = 4
+newline_style = "Unix"
+use_field_init_shorthand = true
+use_try_shorthand = true
+force_explicit_abi = true

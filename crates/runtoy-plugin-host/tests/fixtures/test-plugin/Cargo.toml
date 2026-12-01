@@ -1,0 +1,16 @@
+[package]
+name = "runtoy-test-plugin"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Internal test fixture for runtoy-plugin-host: a real sidecar plugin used by the integration tests."
+
+# Own workspace root: this crate must never join the Runtoy workspace.
+[workspace]
+
+[[bin]]
+name = "runtoy-test-plugin"
+path = "src/main.rs"
+
+[dependencies]
+runtoy-plugin-sdk = { path = "../../../../runtoy-plugin-sdk" }

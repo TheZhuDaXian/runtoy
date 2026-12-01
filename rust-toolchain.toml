@@ -1,0 +1,7 @@
+[toolchain]
+# Pinned to an exact stable release, not "stable": a floating channel makes CI
+# behaviour drift whenever a new Rust ships, which is the last thing a project
+# that can only compile in CI needs.
+channel = "1.92.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

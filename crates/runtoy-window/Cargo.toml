@@ -1,0 +1,28 @@
+[package]
+name = "runtoy-window"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Runtoy window and monitor utilities: work-area geometry, DPI, topmost placement, DWM backdrop materials, and Tauri HWND interop."
+
+[dependencies]
+thiserror = { workspace = true }
+tracing = { workspace = true }
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_HiDpi",
+    "Win32_UI_WindowsAndMessaging",
+] }
+# Tauri 2 window-handle interop. The wry/WebView2 stack only exists in the app
+# binary; behind the feature gate so the geometry and monitor code (and its
+# tests) build without it.
+tauri = { workspace = true, optional = true }
+raw-window-handle = "0.6"
+
+[features]
+# Off by default so the geometry and monitor code can be built (and its tests
+# run) without the whole Tauri stack.
+tauri-interop = ["dep:tauri"]

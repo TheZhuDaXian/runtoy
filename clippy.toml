@@ -1,0 +1,6 @@
+# Applied by every `cargo clippy` invocation in the workspace.
+# CI runs clippy with `-D warnings`, so anything reported here fails the build.
+msrv = "1.92"
+cognitive-complexity-threshold = 30
+too-many-arguments-threshold = 8
+type-complexity-threshold = 250

@@ -1,0 +1,272 @@
+# =============================================================================
+#  Runtoy — CI
+#
+#  开发机上没有 cargo / rustc，GitHub Actions 是唯一的编译真相。
+#  「我本地编译通过了」在本项目里不算数，只有这里的绿灯才算。
+#
+#  分两段跑，理由见 docs/03-ci-and-release.md 第 5 节：
+#
+#    第一段  Rust 门禁（必须绿）   check -> fmt -> clippy -> test -> build
+#            顺序刻意把 cargo check 放最前面：本机没有 Rust，CI 回合很贵，
+#            要让真正的编译错误第一个暴露，别被格式问题或打包问题掩盖掉。
+#
+#    第二段  前端 / Tauri（可条件跳过）
+#            ui/ 和 tauri.conf.json 由 app-shell 提供，可能还没落地。
+#            没落地时第一段照样跑，第二段整段跳过，不会把 CI 拖红。
+#
+#  注：docs/PLAN.md 第 7 节写的文件名是 build.yml，实际落地为 ci.yml（task-6 指定）。
+#
+#  维护者：ci-release。改本文件前先读 docs/03-ci-and-release.md。
+# =============================================================================
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# 同一个分支连着推好几次时，取消上一次还没跑完的，省 runner 额度。
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# 只读就够。只有 release.yml 需要 contents: write。
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: '0'
+  RUST_BACKTRACE: '1'
+
+jobs:
+  # ===========================================================================
+  # 第一段：Rust 门禁（必须绿）
+  # ===========================================================================
+  rust:
+    name: rust gates (check / fmt / clippy / test / build)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    outputs:
+      tauri_found: ${{ steps.layout.outputs.tauri_found }}
+      project_path: ${{ steps.layout.outputs.project_path }}
+      frontend_dir: ${{ steps.layout.outputs.frontend_dir }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 工具链来源有两层，别只做第一层：
+      #   1. dtolnay/rust-toolchain@stable 负责把 rustup 本身装好
+      #   2. rust-toolchain.toml（infra-core 维护，当前钉 1.92.0）才是真正生效的版本
+      # 只做第 1 层的话 Gate 1/2 会报 `no such command: fmt` —— 那个报错极难看出根因。
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      # rustup show 会按 rust-toolchain.toml 把里面钉的那条工具链（含 components）装上；
+      # 没有 rust-toolchain.toml 时就退回给 stable 补组件。两种情况都幂等。
+      - name: Ensure the ACTIVE toolchain has rustfmt + clippy
+        run: |
+          if (Test-Path -LiteralPath 'rust-toolchain.toml') {
+            rustup show
+          }
+          else {
+            rustup component add rustfmt clippy
+          }
+          rustup show active-toolchain
+          cargo -V
+          rustc -Vv
+
+      # 探测 Tauri 项目在不在、前端目录在哪儿。探不到不算错，只是后面几步会跳过。
+      - name: Detect Tauri layout
+        id: layout
+        run: |
+          $lines = @(& ./scripts/detect-tauri.ps1)
+          $lines | Write-Host
+          foreach ($line in $lines) {
+            if ($line -match '^(tauri_found|project_path|frontend_dir|has_before_build_command)=(.*)$') {
+              "$($Matches[1])=$($Matches[2].Trim())" >> $env:GITHUB_OUTPUT
+            }
+          }
+
+      - name: Setup Node (Tauri only)
+        if: steps.layout.outputs.tauri_found == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+
+      # Tauri 的 build script（tauri-build）在编译期就会检查 tauri.conf.json 里的
+      # frontendDist 目录是否存在，不存在直接编译报错。所以前端产物必须先有。
+      # 没有前端项目时这一步是空操作，退出码 0。
+      - name: Build frontend (no-op if there is no frontend yet)
+        run: ./scripts/prepare-frontend.ps1 -FrontendDir '${{ steps.layout.outputs.frontend_dir }}'
+
+      - name: Cache cargo registry and target dir
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: runtoy
+          # 只在 main 上写缓存；PR 只读不写，免得缓存被各种分支来回覆盖。
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # ---- Gate 0：编译 ------------------------------------------------------
+      # 最快暴露类型/依赖错误。这一条红了，后面几条基本没有跑的必要。
+      - name: Gate 0 - compile (cargo check --workspace --all-targets)
+        run: cargo check --workspace --all-targets
+
+      # ---- Gate 1：格式 ------------------------------------------------------
+      # 会因为任何一个人写的代码没跑过 cargo fmt 而失败，属于预期内。
+      # 本地修法：cargo fmt --all。没装 cargo 就只能照着 CI 报的文件:行号手动改。
+      - name: Gate 1 - format (cargo fmt --all -- --check)
+        run: cargo fmt --all -- --check
+
+      # ---- Gate 2：静态检查 --------------------------------------------------
+      # -D warnings 把任何 warning 变成 error：unused / needless_return /
+      # clone_on_copy / let_and_return ... 全都会拦下来。
+      # 团队自查清单见 docs/03-ci-and-release.md 第 6.2 节。
+      - name: Gate 2 - clippy (cargo clippy --workspace --all-targets -- -D warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      # ---- Gate 3：单元测试 --------------------------------------------------
+      # runner 没有交互式桌面：任何真的去建窗口 / 注册全局热键的测试都会挂。
+      # 测试必须只依赖 std + 纯逻辑（PLAN.md 质量门禁第 6 条）。
+      - name: Gate 3 - tests (cargo test --workspace --all-targets)
+        run: cargo test --workspace --all-targets
+
+      # ---- Gate 4：发布构建 --------------------------------------------------
+      # 只跑 release profile：dev profile 编得过不代表 lto / strip / opt-level
+      # 这些设置也能编过。
+      - name: Gate 4 - release build (cargo build --workspace --release)
+        run: cargo build --workspace --release
+
+      - name: What got built
+        run: |
+          if (Test-Path -LiteralPath 'target/release') {
+            Write-Host '=== target/release 顶层产物（按大小排序）==='
+            Get-ChildItem -LiteralPath 'target/release' -File |
+              Sort-Object Length -Descending |
+              Select-Object -First 20 Name, Length |
+              Format-Table -AutoSize | Out-String -Width 200 | Write-Host
+          }
+          else {
+            Write-Host 'target/release 不存在（大概率上面某一步已经失败了）。'
+          }
+
+      # 汇总一行给运行页面顶部的 Summary 看。
+      # if: always() 是为了门禁红了的时候也能看到探测结果。
+      - name: Summary
+        if: always()
+        run: |
+          $tauriFound = '${{ steps.layout.outputs.tauri_found }}'
+          $frontendDir = '${{ steps.layout.outputs.frontend_dir }}'
+          if (-not $tauriFound) { $tauriFound = 'unknown' }
+          Write-Host "Tauri project: $tauriFound"
+          Write-Host "Frontend dir : $frontendDir"
+          '### CI' >> $env:GITHUB_STEP_SUMMARY
+          '' >> $env:GITHUB_STEP_SUMMARY
+          "- tauri_found  = $tauriFound" >> $env:GITHUB_STEP_SUMMARY
+          "- frontend_dir = $frontendDir" >> $env:GITHUB_STEP_SUMMARY
+
+  # ===========================================================================
+  # 第二段：插件 crate 单独编译（可条件跳过）
+  #
+  # plugins/ 下的 crate 不在根 workspace 的 members 里（根 Cargo.toml 归 infra-core
+  # 维护），所以上面的 cargo --workspace 根本不会碰它们，插件会悄悄腐烂。
+  #
+  # continue-on-error: true —— 它红了不会把整条 CI 拖红，但日志里会有明确的
+  # ::error:: 行，方便定位。
+  # ===========================================================================
+  plugins:
+    name: standalone plugin crates (non blocking)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry and target dir
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: runtoy-plugins
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Build every out-of-workspace crate (plugins + test fixtures)
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          # 这些 crate 故意不在根 workspace 的 members 里，所以 `cargo --workspace`
+          # 根本碰不到它们，会悄悄腐烂。两类都要编：
+          #   1. plugins/**            真正的示例/第三方插件，自带 [workspace] 空表隔断
+          #   2. crates/**/tests/fixtures/**  集成测试的夹具。不编它们的话，
+          #      runtoy-plugin-host 的 tests/sidecar.rs 在 CI 里永远走 skip 分支，
+          #      六种插件故障的端到端覆盖等于零。
+          $roots = @('plugins', 'crates')
+          $manifests = @()
+
+          if (Test-Path -LiteralPath 'plugins') {
+            $manifests += @(Get-ChildItem -Path 'plugins' -Filter 'Cargo.toml' -Recurse -Depth 3 -File -ErrorAction SilentlyContinue)
+          }
+          if (Test-Path -LiteralPath 'crates') {
+            $manifests += @(Get-ChildItem -Path 'crates' -Filter 'Cargo.toml' -Recurse -File -ErrorAction SilentlyContinue |
+              Where-Object { $_.FullName -match '[\\/]tests[\\/]fixtures[\\/]' })
+          }
+
+          $manifests = @($manifests | Sort-Object -Property FullName -Unique)
+
+          if ($manifests.Count -eq 0) {
+            Write-Host '没有需要单独编译的 workspace 外 crate，跳过。'
+            exit 0
+          }
+
+          Write-Host "找到 $($manifests.Count) 个 workspace 外 crate："
+          foreach ($m in $manifests) { Write-Host "  - $($m.FullName)" }
+
+          $failed = @()
+          foreach ($m in $manifests) {
+            Write-Host "::group::cargo build --release --manifest-path $($m.FullName)"
+            cargo build --release --manifest-path $m.FullName
+            if ($LASTEXITCODE -ne 0) { $failed += $m.FullName }
+            Write-Host '::endgroup::'
+          }
+          if ($failed.Count -gt 0) {
+            foreach ($f in $failed) { Write-Host "::error::workspace 外 crate 编译失败：$f" }
+            throw "有 $($failed.Count) 个 workspace 外 crate 编译失败（共 $($manifests.Count) 个）"
+          }
+          Write-Host "全部 $($manifests.Count) 个 workspace 外 crate 编译通过。"
+
+  # ===========================================================================
+  # 第二段：前端构建（可条件跳过）
+  # 单独一个 job，这样前端挂了不会污染 Rust 门禁的结果读数。
+  # ===========================================================================
+  frontend:
+    name: frontend (skipped when ui/ does not exist yet)
+    needs: rust
+    if: needs.rust.outputs.tauri_found == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+
+      - name: Build frontend
+        run: ./scripts/prepare-frontend.ps1 -FrontendDir '${{ needs.rust.outputs.frontend_dir }}'

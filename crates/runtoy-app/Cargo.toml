@@ -1,0 +1,48 @@
+[package]
+name = "runtoy-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Runtoy application shell: provider aggregation, palette state machine, action execution, and the Tauri 2 palette window."
+
+[dependencies]
+runtoy-commands = { path = "../runtoy-commands" }
+runtoy-config = { path = "../runtoy-config" }
+runtoy-indexer = { path = "../runtoy-indexer" }
+runtoy-types = { path = "../runtoy-types" }
+runtoy-window = { path = "../runtoy-window" }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+
+# Only the action executor needs Win32 (ShellExecuteW + clipboard). Version comes
+# from the workspace so every crate shares one set of Win32 metadata and HWND
+# stays the same type across crates.
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[features]
+default = []
+# The WebView2 front end. Kept off by default so the UI-agnostic core (registry,
+# state, action dispatch) builds and tests without the GUI stack: if the IME
+# spike invalidates Tauri, the core survives with no dependency edits.
+tauri-host = ["dep:tauri", "runtoy-window/tauri-interop"]
+
+[dependencies.tauri]
+workspace = true
+optional = true
+
+[[bin]]
+name = "runtoy"
+path = "src/main.rs"
+required-features = ["tauri-host"]

@@ -1,0 +1,47 @@
+[package]
+name = "runtoy-indexer"
+version = "0.1.0"
+edition = "2021"
+# Matches the workspace MSRV. `windows` 0.62 needs >= 1.82 on its own, so a
+# lower claim here would be a lie that only surfaces as a CI error.
+rust-version = "1.92"
+license = "MIT"
+description = "Runtoy application launcher index: Start Menu shortcuts, packaged (UWP/MSIX) apps, and the fuzzy-search Provider."
+
+[features]
+default = ["uwp"]
+# Packaged (UWP / MSIX) app enumeration and activation.
+#
+# This gates **code only**, not the `windows` features: the WinRT modules stay
+# compiled in either way (they are cheap), so `--no-default-features` cannot
+# break the build in a way that is hard to debug. Building with
+# `--no-default-features` gives a fully working Start Menu (.lnk / .url) index
+# while `AppProvider` skips packaged apps entirely - the escape hatch to use if
+# the WinRT projection in a future `windows` release ever stops compiling.
+uwp = []
+
+[dependencies]
+runtoy-types = { path = "../runtoy-types" }
+arc-swap = "1.7"
+thiserror = { workspace = true }
+tracing = { workspace = true }
+
+[dependencies.windows]
+version = "0.62"
+features = [
+    "Foundation",
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    # WIN32_FIND_DATAW, needed as an (optional, always null) argument of
+    # IShellLinkW::GetPath.
+    "Win32_Storage_FileSystem",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    # WinRT surface used by the `uwp` code path. Feature names follow the module
+    # path rule (`windows::Management::Deployment` -> `Management_Deployment`).
+    "ApplicationModel",
+    "ApplicationModel_Core",
+    "Management_Deployment",
+    "Storage",
+]

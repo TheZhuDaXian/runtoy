@@ -1,0 +1,8 @@
+[package]
+name = "runtoy-types"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Runtoy core contracts: Item, Icon, Query, Provider, Action. Zero dependencies on purpose."
+
+[dependencies]

@@ -1,0 +1,19 @@
+[package]
+name = "hello-plugin"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.92"
+license = "MIT"
+description = "Reference Runtoy sidecar plugin: JSON-RPC over stdio, search + execute."
+
+# This empty table makes hello-plugin its own workspace root on purpose. The
+# plugin is shipped as a standalone executable, so it must never be pulled into
+# the Runtoy workspace by a members glob in the root Cargo.toml.
+[workspace]
+
+[[bin]]
+name = "hello-plugin"
+path = "src/main.rs"
+
+[dependencies]
+runtoy-plugin-sdk = { path = "../../crates/runtoy-plugin-sdk" }

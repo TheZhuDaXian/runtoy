@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Runtoy</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!--
+      The window itself is transparent, borderless and always on top; everything
+      visible here is drawn by this document. `tauri.conf.json` owns the window
+      chrome, so nothing in this file may try to re-create it.
+    -->
+    <main class="palette" id="palette">
+      <div class="search-row">
+        <span class="group-chip" id="group-chip" hidden></span>
+        <!--
+          A native <input> is mandatory for the IME spike: a contenteditable or a
+          JS-drawn caret places the candidate window itself and gets the position
+          wrong. With a real input, the IME owns the candidate window.
+        -->
+        <input
+          id="query"
+          class="query"
+          type="text"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="搜索应用、命令、设置…"
+          aria-label="搜索"
+        />
+        <span class="spinner" id="spinner" hidden aria-hidden="true"></span>
+      </div>
+
+      <ul class="results" id="results" role="listbox" aria-label="结果"></ul>
+
+      <footer class="statusbar">
+        <span class="hint" id="hint">↑↓ 选择 · Enter 执行 · Esc 关闭</span>
+        <span class="notice" id="notice" hidden></span>
+      </footer>
+    </main>
+
+    <script src="main.js"></script>
+  </body>
+</html>

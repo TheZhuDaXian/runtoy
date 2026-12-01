@@ -1,0 +1,293 @@
+# =============================================================================
+#  Runtoy — Release
+#
+#  触发：
+#    * push 一个 v* 的 tag（例如 v0.1.0）→ 出包并发布 GitHub Release
+#    * workflow_dispatch 手动触发 → 同样出包；version 留空就用根 Cargo.toml 里的版本，
+#      tag 不存在时 softprops/action-gh-release 会在当前 commit 上建一个
+#
+#  产物（都带版本号）：
+#    Runtoy-<version>-x64-portable.zip   exe + 说明，解压即用
+#    Runtoy-<version>-x64-setup.exe      NSIS 安装包（tauri build --bundles nsis 产出）
+#    SHA256SUMS.txt                      上面两个的 SHA256
+#
+#  windows-latest / x64 单架构，不做 matrix（用户拍板）。
+#  打包用官方 tauri-apps/tauri-action 驱动，不自己手搓 tauri build 流程。
+#  方案对比与兜底方案见 docs/03-ci-and-release.md 第 9 节。
+# =============================================================================
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号覆盖（留空则用根 Cargo.toml 里的版本），带不带 v 都行'
+        required: false
+        default: ''
+        type: string
+
+# 发布绝不能被后来的运行取消。
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+# 上传 Release 资产需要写权限。少了这一行 softprops/action-gh-release 会 403。
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: '0'
+  RUST_BACKTRACE: '1'
+
+jobs:
+  # ===========================================================================
+  # 构建 + 打包
+  # ===========================================================================
+  package:
+    name: build and package (windows-latest / x64)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+      prerelease: ${{ steps.ver.outputs.prerelease }}
+      tauri_found: ${{ steps.layout.outputs.tauri_found }}
+      project_path: ${{ steps.layout.outputs.project_path }}
+      frontend_dir: ${{ steps.layout.outputs.frontend_dir }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # 工具链来源有两层，别只做第一层：
+      #   1. dtolnay/rust-toolchain@stable 负责把 rustup 装好
+      #   2. rust-toolchain.toml（infra-core 维护，当前钉 1.92.0）才是真正生效的版本
+      # 如果只做第 1 层，Gate 1/2 会报 `no such command: fmt` —— 那个报错极难看出根因。
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      # rustup show 会按 rust-toolchain.toml 把里面钉的那条工具链（含它的 components）
+      # 装上；没有 rust-toolchain.toml 时就退回给 stable 补组件。两种情况都幂等。
+      - name: Ensure the ACTIVE toolchain has rustfmt + clippy
+        run: |
+          if (Test-Path -LiteralPath 'rust-toolchain.toml') {
+            rustup show
+          }
+          else {
+            rustup component add rustfmt clippy
+          }
+          rustup show active-toolchain
+          cargo -V
+          rustc -Vv
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+
+      # 版本号解析抽成脚本，本地和 CI 用的是同一份逻辑。
+      # 优先级：手动输入的 version > v* tag > 根 Cargo.toml > cargo metadata。
+      - name: Resolve version
+        id: ver
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $lines = @(& ./scripts/resolve-version.ps1 -Explicit '${{ inputs.version }}' -Tag '${{ github.ref }}')
+          $version = ($lines | Where-Object { $_ -and $_.Trim() } | Select-Object -Last 1)
+          if (-not $version) { throw '无法确定版本号：resolve-version.ps1 没有输出任何东西。' }
+          $version = $version.Trim()
+          $tag = "v$version"
+          if ($version.Contains('-')) { $prerelease = 'true' } else { $prerelease = 'false' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "prerelease=$prerelease" >> $env:GITHUB_OUTPUT
+          Write-Host "version    = $version"
+          Write-Host "tag        = $tag"
+          Write-Host "prerelease = $prerelease"
+
+      # 探测 Tauri 项目在不在。不在的话后面打包步骤整段跳过，只留 cargo build 的产物。
+      - name: Detect Tauri layout
+        id: layout
+        run: |
+          $lines = @(& ./scripts/detect-tauri.ps1)
+          $lines | Write-Host
+          foreach ($line in $lines) {
+            if ($line -match '^(tauri_found|project_path|frontend_dir|has_before_build_command)=(.*)$') {
+              "$($Matches[1])=$($Matches[2].Trim())" >> $env:GITHUB_OUTPUT
+            }
+          }
+
+      - name: Cache cargo registry and target dir
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: runtoy-release
+          save-if: true
+
+      # Tauri build script 在编译期就要 frontendDist 存在，所以前端必须先构建。
+      - name: Build frontend (no-op if there is no frontend yet)
+        run: ./scripts/prepare-frontend.ps1 -FrontendDir '${{ steps.layout.outputs.frontend_dir }}'
+
+      # 兜底：不管有没有 Tauri，workspace 本身必须编得过。
+      - name: Build workspace (release)
+        run: cargo build --workspace --release
+
+      # ---- Tauri 打包 ------------------------------------------------------
+      # 用官方 action，不自己写 tauri build 的命令行。
+      # 不传 tagName/releaseId，所以它只负责构建、不碰 Release；发布统一由下面的
+      # softprops/action-gh-release 做，产物命名才归我们控制。
+      # --bundles nsis 只出 NSIS 安装包：msi 走 WiX，要多下载一套工具链，而且
+      # 对逐用户安装的小工具没必要。理由见 docs 第 9 节。
+      - name: Build Tauri app and NSIS installer
+        id: tauri
+        if: steps.layout.outputs.tauri_found == 'true'
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: ${{ steps.layout.outputs.project_path }}
+          args: '--bundles nsis'
+          uploadUpdaterJson: false
+          uploadUpdaterSignatures: false
+          uploadWorkflowArtifacts: true
+          workflowArtifactNamePattern: 'tauri-[platform]-[arch]-[bundle]-[version]'
+          retryAttempts: 2
+
+      # 把散在 target/ 里的产物整理成 dist/ 下有版本号的发布资产，并做完整性校验。
+      - name: Collect release assets
+        if: steps.layout.outputs.tauri_found == 'true'
+        run: ./scripts/collect-tauri-artifacts.ps1 -Version '${{ steps.ver.outputs.version }}'
+
+      # 硬性守卫：Tauri 应用壳还没落地时，可以出包（便于验证链路），但**不发布**。
+      # 理由：一个没有安装包、也只有半个应用的 Release 对用户毫无价值，
+      # 让 action-gh-release 去匹配一个不存在的 *-setup.exe 只会得到一条看不懂的红叉。
+      # 这里提前拦下来，在日志里把原因写清楚。
+      - name: Guard - refuse to publish without a Tauri project
+        if: steps.layout.outputs.tauri_found != 'true'
+        run: |
+          Write-Host '::error::仓库里没有 tauri.conf.json，本次运行不会发布 GitHub Release。'
+          Write-Host '::error::dist/ 里的便携 zip 仍然作为 workflow artifact 保留，可以手动下载检查。'
+          Write-Host '::error::等 app-shell 交付 Tauri 应用壳之后，重新打 tag 即可正常发布。'
+          throw '拒绝在没有 Tauri 项目的情况下发布 Release。'
+
+      # Tauri 还没落地时的降级路径：只打一个"裸 cargo 产物"的便携 zip，
+      # 明确标注没有安装包，不让发布流程静默产出一个半成品。
+      - name: Collect fallback assets (no Tauri project yet)
+        if: steps.layout.outputs.tauri_found != 'true'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '${{ steps.ver.outputs.version }}'
+          $exe = Get-ChildItem -LiteralPath 'target/release' -Filter '*.exe' -File -ErrorAction SilentlyContinue |
+                   Where-Object { $_.BaseName -notmatch '^build[-_]script' } |
+                   Select-Object -First 1
+          if (-not $exe) { throw '仓库里还没有 Tauri 项目，target/release 里也没有任何 exe。没有可发布的东西。' }
+          New-Item -ItemType Directory -Path 'dist' -Force | Out-Null
+          $stage = Join-Path 'dist' "Runtoy-$version-x64-portable"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item -LiteralPath $exe.FullName -Destination $stage -Force
+          $zip = Join-Path 'dist' "Runtoy-$version-x64-portable.zip"
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Force
+          Remove-Item -LiteralPath $stage -Recurse -Force
+          Write-Host "::warning::本次发布没有安装包 —— 仓库里还没有 Tauri 项目（tauri.conf.json 不存在）。只产出了便携 zip。"
+          Write-Host '::warning::等 app-shell 把 Tauri 应用壳落地之后，安装包才会自动出现在后续的 Release 里。'
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = @(Get-ChildItem -LiteralPath 'dist' -File | Where-Object { $_.Extension -in @('.zip', '.exe') } | Sort-Object Name)
+          if ($files.Count -eq 0) { throw 'dist/ 里没有任何可发布的产物，拒绝继续。' }
+          $lines = foreach ($f in $files) {
+            $hash = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($f.Name)"
+          }
+          Set-Content -LiteralPath 'dist/SHA256SUMS.txt' -Value $lines -Encoding ascii
+          Get-Content -LiteralPath 'dist/SHA256SUMS.txt' | Write-Host
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtoy-dist
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            dist/*.zip
+            dist/*.exe
+            dist/SHA256SUMS.txt
+
+  # ===========================================================================
+  # 发布：把上一步的产物挂到 GitHub Release 上
+  # 跑在 ubuntu 上就够（只是下载 + 调 API），比 Windows runner 便宜也快。
+  # ===========================================================================
+  publish:
+    name: publish GitHub Release
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: runtoy-dist
+          path: dist
+
+      - name: Show what is about to be published
+        run: |
+          ls -lh dist
+          echo "---"
+          cat dist/SHA256SUMS.txt
+
+      - name: Create or update the GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag_name: ${{ needs.package.outputs.tag }}
+          name: Runtoy ${{ needs.package.outputs.version }}
+          prerelease: ${{ needs.package.outputs.prerelease }}
+          draft: false
+          # 少一个资产就让这一步红，别发出一个缺胳膊少腿的 Release。
+          fail_on_unmatched_files: true
+          files: |
+            dist/Runtoy-*-x64-portable.zip
+            dist/Runtoy-*-x64-setup.exe
+            dist/SHA256SUMS.txt
+          body: |
+            Runtoy ${{ needs.package.outputs.version }} 的自动构建产物。
+
+            ### 下载哪个
+
+            **便携版（免安装）** — `Runtoy-<version>-x64-portable.zip`
+
+            1. 解压到任意目录（尽量别放在很深的路径下）
+            2. 双击里面的 exe 启动，用默认热键唤起命令面板
+            3. 不需要的时候整个目录删掉即可，不写注册表
+
+            **安装包** — `Runtoy-<version>-x64-setup.exe`
+
+            1. 双击运行
+            2. 默认装到当前用户目录下，逐用户安装、不弹 UAC
+            3. 开始菜单会出现 Runtoy 快捷方式，卸载走「应用和功能」
+
+            ### 校验
+
+            `SHA256SUMS.txt` 里有上面两个产物的 SHA256。PowerShell 下校验：
+
+            ```powershell
+            Get-FileHash .\Runtoy-<version>-x64-portable.zip -Algorithm SHA256
+            ```
+
+            输出的 Hash 要和 `SHA256SUMS.txt` 里对应的那一行一致。
+
+            ### 说明
+
+            - 只发 x64，构建环境是 GitHub Actions 的 windows-latest。
+            - 需要 Microsoft Edge WebView2 运行时（Windows 11 自带）。
+            - 完整改动见本次 tag 之前的提交历史。

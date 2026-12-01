@@ -1,0 +1,13 @@
+[package]
+name = "runtoy-commands"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Runtoy built-in commands: calculator, time/date, web search, system commands."
+
+[dependencies]
+runtoy-types = { path = "../runtoy-types" }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+chrono = { workspace = true }

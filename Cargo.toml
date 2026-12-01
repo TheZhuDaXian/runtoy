@@ -1,0 +1,57 @@
+[workspace]
+# Runtoy workspace. The members list is owned by infra-core; every crate that
+# lands under crates/ must be listed here or Cargo will refuse to build it.
+resolver = "2"
+members = [
+    "crates/runtoy-app",
+    "crates/runtoy-commands",
+    "crates/runtoy-config",
+    "crates/runtoy-hotkey",
+    "crates/runtoy-indexer",
+    "crates/runtoy-plugin-host",
+    "crates/runtoy-plugin-sdk",
+    "crates/runtoy-types",
+    "crates/runtoy-window",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+# Raised from 1.78 because Tauri 2.13 requires 1.92 and windows 0.62 requires
+# 1.82. Pinned rather than floating so CI and a developer machine agree.
+rust-version = "1.92"
+license = "MIT"
+
+[workspace.dependencies]
+# Windows API surface. Keep this version aligned across every crate: two
+# different `windows` majors means two copies of the whole Win32 metadata, and
+# HWND stops unifying across crates.
+#
+# Pinned to the 0.62 generation because it is the one whose signatures were
+# actually verified against published docs while this code was written:
+# module paths `Win32::UI::Input::KeyboardAndMouse` / `Win32::Graphics::Gdi` /
+# `Win32::Graphics::Dwm`, `SetWindowPos` and `DwmSetWindowAttribute` returning
+# `windows_core::Result<()>`, and `RegisterHotKey(None, id, mods, vk)`.
+# Before 0.59 the input module was named `Keyboard` and several of these
+# returned BOOL, so do not "downgrade" this line without rewriting the calls.
+# Requires rustc 1.82, which the workspace MSRV below already exceeds.
+windows = "0.62"
+
+# `sync` is what the platform crates need (watch channels, oneshot acks). The app
+# shell adds `rt-multi-thread`/`macros` locally rather than forcing them on
+# every crate in the graph.
+tokio = { version = "1.38", features = ["sync"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "1.0"
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+notify = "6.1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+toml = "0.8"
+
+# UI stack: Tauri 2 + WebView2. Only `runtoy-app` and `runtoy-window` (behind its
+# tauri-interop feature) need these; everything else stays free of the GUI stack.
+tauri = "2"
+tauri-build = "2"

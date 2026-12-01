@@ -1,0 +1,17 @@
+/target
+**/*.rs.bk
+*.pdb
+.vs/
+/dist
+/artifacts
+
+# Node / Tauri frontend. The UI is Tauri 2 + WebView2, so ui/ carries a JS
+# project; without these `git add -A` will happily commit node_modules.
+node_modules/
+/ui/dist/
+/ui/node_modules/
+*.log
+
+# Scratch space used while researching the PowerToys Command Palette.
+# Raw fetched pages, not source: they must not be committed.
+/research-tmp/

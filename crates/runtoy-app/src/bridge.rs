@@ -245,7 +245,7 @@ mod tests {
         let reparsed: serde_json::Value = serde_json::from_str(&json).expect("valid json");
         assert_eq!(reparsed["snapshot"]["query"], "chr");
         assert_eq!(reparsed["snapshot"]["items"][0]["title"], "Google Chrome");
-        assert_eq!(reparsed["snapshot"]["items"][0]["selected"], true);
+        assert_eq!(reparsed["snapshot"]["items"][0]["selected"], serde_json::json!(true));
         assert_eq!(reparsed["effects"][0]["type"], "render");
     }
 

@@ -407,6 +407,40 @@ fn unregister(spec: HotkeySpec) {
     }
 }
 
+/// Blocking wait for callers that already own a thread and cannot await.
+///
+/// Returns None when the timeout expires or the hotkey thread has stopped.
+/// Async callers should use [HotkeyManager::recv] instead; this exists for the
+/// window-procedure-driven side of the app.
+///
+/// # Panics
+///
+/// Panics if called from inside a tokio runtime thread, because blocking a
+/// runtime worker starves every other task; that is a programming error, not a
+/// runtime condition.
+pub fn wait_timeout(
+    rx: &mut UnboundedReceiver<HotkeyEvent>,
+    timeout: Duration,
+) -> Option<HotkeyEvent> {
+    // The timeout is applied by polling the non-blocking receive with a
+    // bounded sleep; the channel has no native timed blocking receive.
+    let deadline = std::time::Instant::now() + timeout;
+    loop {
+        match rx.try_recv() {
+            Ok(event) => return Some(event),
+            Err(tokio::sync::mpsc::error::TryRecvError::Disconnected) => return None,
+            Err(tokio::sync::mpsc::error::TryRecvError::Empty) => {}
+        }
+        let now = std::time::Instant::now();
+        if now >= deadline {
+            return None;
+        }
+        // Sleep in small slices so a press is noticed promptly without
+        // spinning the CPU.
+        std::thread::sleep(Duration::from_millis(5).min(deadline - now));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -442,39 +476,5 @@ mod tests {
     fn key_id_is_preserved() {
         let event = HotkeyEvent::from_wm_hotkey(-1, 0);
         assert_eq!(event.id, -1);
-    }
-}
-
-/// Blocking wait for callers that already own a thread and cannot await.
-///
-/// Returns None when the timeout expires or the hotkey thread has stopped.
-/// Async callers should use [HotkeyManager::recv] instead; this exists for the
-/// window-procedure-driven side of the app.
-///
-/// # Panics
-///
-/// Panics if called from inside a tokio runtime thread, because blocking a
-/// runtime worker starves every other task; that is a programming error, not a
-/// runtime condition.
-pub fn wait_timeout(
-    rx: &mut UnboundedReceiver<HotkeyEvent>,
-    timeout: Duration,
-) -> Option<HotkeyEvent> {
-    // The timeout is applied by polling the non-blocking receive with a
-    // bounded sleep; the channel has no native timed blocking receive.
-    let deadline = std::time::Instant::now() + timeout;
-    loop {
-        match rx.try_recv() {
-            Ok(event) => return Some(event),
-            Err(tokio::sync::mpsc::error::TryRecvError::Disconnected) => return None,
-            Err(tokio::sync::mpsc::error::TryRecvError::Empty) => {}
-        }
-        let now = std::time::Instant::now();
-        if now >= deadline {
-            return None;
-        }
-        // Sleep in small slices so a press is noticed promptly without
-        // spinning the CPU.
-        std::thread::sleep(Duration::from_millis(5).min(deadline - now));
     }
 }

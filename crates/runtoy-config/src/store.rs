@@ -483,15 +483,11 @@ mod tests {
         let dir = scratch();
         let paths = ConfigPaths::from_dir(&dir);
         let (store, _w) = ConfigStore::load(paths.clone());
-        assert_eq!(
-            store.reload().expect("reload"),
-            false,
-            "nothing changed yet"
-        );
+        assert!(!store.reload().expect("reload"), "nothing changed yet");
         let mut config = store.current();
         config.max_results = 20;
         write_config(&paths, &config).expect("write");
-        assert_eq!(store.reload().expect("reload"), true, "value changed");
+        assert!(store.reload().expect("reload"), "value changed");
         assert_eq!(store.current().max_results, 20);
         let _ = std::fs::remove_dir_all(&dir);
     }

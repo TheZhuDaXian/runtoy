@@ -121,7 +121,7 @@ pub fn registered_command() -> Result<Option<String>, AutostartError> {
     }
 
     // Round the byte count up to a whole number of u16 units, then read.
-    let units_len = (size as usize + 1) / 2;
+    let units_len = (size as usize).div_ceil(2);
     let mut buffer = vec![0u16; units_len];
     // SAFETY: the buffer holds exactly units_len u16 values, which is at least
     // the size bytes reported above; size is updated to the bytes actually

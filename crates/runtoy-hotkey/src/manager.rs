@@ -15,7 +15,9 @@ use tokio::sync::oneshot;
 use tracing::{debug, error, warn};
 use windows::Win32::Foundation::{ERROR_HOTKEY_ALREADY_REGISTERED, HWND, LPARAM, POINT, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
-use windows::Win32::UI::Input::KeyboardAndMouse::{RegisterHotKey, UnregisterHotKey};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
     GetMessageW, PeekMessageW, PostThreadMessageW, MSG, PM_NOREMOVE, WM_HOTKEY, WM_QUIT, WM_USER,
 };
@@ -380,7 +382,7 @@ fn register(spec: HotkeySpec) -> Result<(), HotkeyError> {
     // SAFETY: a null window handle means "post WM_HOTKEY to this thread", which
     // is what the message loop above consumes.
     unsafe {
-        RegisterHotKey(None, HOTKEY_ID, modifiers, spec.vk).map_err(|e| {
+        RegisterHotKey(None, HOTKEY_ID, HOT_KEY_MODIFIERS(modifiers), spec.vk).map_err(|e| {
             let code = e.code().0 as u32;
             if code == (HRESULT_FROM_WIN32 | ERROR_HOTKEY_ALREADY_REGISTERED.0) {
                 HotkeyError::AlreadyRegistered { spec }

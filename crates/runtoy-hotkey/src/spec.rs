@@ -28,7 +28,7 @@ pub enum HotkeyParseError {
     DuplicateModifier(String),
 
     /// Only modifiers were given, no actual key.
-    #[error("hotkey {0:?} has modifiers but no key, e.g. 'Win+Alt+Space'")]
+    #[error("hotkey has modifiers but no key, e.g. 'Win+Alt+Space'")]
     MissingKey,
 
     /// One spec contained two different keys, e.g. "Ctrl+A+B".

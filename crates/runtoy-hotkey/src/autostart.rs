@@ -55,7 +55,8 @@ pub enum AutostartError {
 /// Run-key bug, where Windows tries to execute C:\Program.exe.
 pub fn command_line_for(exe_path: &Path) -> Result<String, AutostartError> {
     let exe = exe_path.to_str().ok_or(AutostartError::CurrentExe)?;
-    Ok(format!({quote}{exe}{quote}, quote = '"', exe = exe))
+    // Note: the quote is a named argument, not literal braces.
+    Ok(format!("\"{exe}\""))
 }
 
 /// Open the Run key with the given access rights.

@@ -43,5 +43,4 @@ features = [
     "ApplicationModel",
     "ApplicationModel_Core",
     "Management_Deployment",
-    "Storage",
 ]

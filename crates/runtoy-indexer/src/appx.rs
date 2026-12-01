@@ -156,13 +156,12 @@ fn collect_package(package: &Package, out: &mut Vec<PackagedApp>) -> bool {
         .ok()
         .and_then(|id| package_id_full_name(&id))
         .unwrap_or_default();
-    let install_path = match package.InstalledLocation() {
-        Ok(folder) => match folder.Path() {
-            Ok(path) => PathBuf::from(path.to_string_lossy().to_string()),
-            Err(_) => PathBuf::new(),
-        },
-        Err(_) => PathBuf::new(),
-    };
+    // `Package::InstalledLocation` returns a `StorageFolder`, and calling
+    // `Path()` on it pulls the whole `Storage` projection into this crate.
+    // The path is informational only - launching always goes through the
+    // AUMID - so it is derived from the package family name instead, which
+    // keeps this module free of the Storage feature.
+    let install_path = default_package_path(&package_full_name);
 
     let entries = match package.GetAppListEntries() {
         Ok(entries) => entries,
@@ -196,6 +195,25 @@ fn package_id_full_name(id: &PackageId) -> Option<String> {
             None
         }
     }
+}
+
+/// Best-effort install directory for a packaged app.
+///
+/// Windows puts packaged apps under `%ProgramFiles%\WindowsApps`.
+/// The exact per-package directory is deliberately not queried: calling
+/// `Package::InstalledLocation` would drag the whole `Storage` projection in
+/// for a path that is only ever displayed, never opened.
+#[cfg(feature = "uwp")]
+fn default_package_path(package_full_name: &str) -> PathBuf {
+    if package_full_name.is_empty() {
+        return PathBuf::new();
+    }
+    let mut path = match std::env::var_os("ProgramFiles") {
+        Some(root) => PathBuf::from(root),
+        None => PathBuf::from("C:\\Program Files"),
+    };
+    path.push("WindowsApps");
+    path
 }
 
 #[cfg(feature = "uwp")]

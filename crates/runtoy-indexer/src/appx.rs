@@ -39,9 +39,9 @@ use std::path::PathBuf;
 #[cfg(feature = "uwp")]
 use windows::ApplicationModel::Core::AppListEntry;
 #[cfg(feature = "uwp")]
-use windows::ApplicationModel::PackageId;
+use windows::ApplicationModel::{Package, PackageId};
 #[cfg(feature = "uwp")]
-use windows::Management::Deployment::{Package, PackageManager};
+use windows::Management::Deployment::PackageManager;
 
 #[cfg(feature = "uwp")]
 use crate::com::{self, ApartmentGuard};
@@ -156,12 +156,13 @@ fn collect_package(package: &Package, out: &mut Vec<PackagedApp>) -> bool {
         .ok()
         .and_then(|id| package_id_full_name(&id))
         .unwrap_or_default();
-    let install_path = package
-        .InstalledLocation()
-        .ok()
-        .and_then(|folder| folder.Path().ok())
-        .map(|hstring| PathBuf::from(hstring.to_string_lossy().to_string()))
-        .unwrap_or_default();
+    let install_path = match package.InstalledLocation() {
+        Ok(folder) => match folder.Path() {
+            Ok(path) => PathBuf::from(path.to_string_lossy().to_string()),
+            Err(_) => PathBuf::new(),
+        },
+        Err(_) => PathBuf::new(),
+    };
 
     let entries = match package.GetAppListEntries() {
         Ok(entries) => entries,
@@ -169,7 +170,7 @@ fn collect_package(package: &Package, out: &mut Vec<PackagedApp>) -> bool {
             // Very common for framework and resource packages: not a warning.
             tracing::debug!(
                 package = %package_full_name,
-                hr = err.code().0,
+                error = %err,
                 "GetAppListEntries failed"
             );
             return false;

@@ -53,7 +53,7 @@ pub(crate) fn expand_env_vars(raw: &str) -> String {
         let name = &after[..end];
         let is_plausible = !name.is_empty()
             && name.len() <= 64
-            && !name.contains('\\\\')
+            && !name.contains('\\')
             && !name.contains(' ')
             && !name.contains('/');
         match (is_plausible, std::env::var(name)) {
@@ -205,15 +205,15 @@ mod tests {
     #[test]
     fn expands_known_environment_variables() {
         std::env::set_var("RUNTOY_TEST_ROOT", r"C:\Apps");
-        assert_eq!(expand_env_vars("%RUNTOY_TEST_ROOT%\x.exe"), r"C:\Apps\x.exe");
+        assert_eq!(expand_env_vars(r"%RUNTOY_TEST_ROOT%\x.exe"), r"C:\Apps\x.exe");
         std::env::remove_var("RUNTOY_TEST_ROOT");
     }
 
     #[test]
     fn unknown_variables_are_left_verbatim() {
         assert_eq!(
-            expand_env_vars("%RUNTOY_DEFINITELY_NOT_SET%\x.exe"),
-            "%RUNTOY_DEFINITELY_NOT_SET%\x.exe"
+            expand_env_vars(r"%RUNTOY_DEFINITELY_NOT_SET%\x.exe"),
+            r"%RUNTOY_DEFINITELY_NOT_SET%\x.exe"
         );
     }
 

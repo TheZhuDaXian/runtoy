@@ -1,10 +1,11 @@
 //! Monitor enumeration and DPI, via EnumDisplayMonitors / GetMonitorInfoW.
 
 use tracing::{debug, warn};
-use windows::Win32::Foundation::{BOOL, HWND, LPARAM, POINT, RECT, TRUE};
+use windows::core::BOOL;
+use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT, TRUE};
 use windows::Win32::Graphics::Gdi::{
     EnumDisplayMonitors, GetMonitorInfoW, MonitorFromPoint, MonitorFromWindow, HDC, HMONITOR,
-    MONITORINFO, MONITORINFOF_PRIMARY, MONITOR_FROM_FLAGS,
+    MONITORINFO, MONITOR_FROM_FLAGS,
 };
 use windows::Win32::UI::HiDpi::{
     GetDpiForWindow, SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
@@ -17,6 +18,11 @@ use crate::geometry::Rect;
 const BASE_DPI: u32 = 96;
 
 /// MONITOR_DEFAULTTOPRIMARY: always resolve to the primary monitor.
+/// MONITORINFOF_PRIMARY is still a plain `u32` flag in the 0.62 projection,
+/// but the named constant is not exported, so the SDK value is written out.
+/// MONITOR_DEFAULTTOPRIMARY / MONITOR_DEFAULTTONEAREST travel as
+/// [MONITOR_FROM_FLAGS], which 0.62 does export.
+const MONITORINFOF_PRIMARY: u32 = 0x0000_0001;
 const DEFAULT_TO_PRIMARY: MONITOR_FROM_FLAGS = MONITOR_FROM_FLAGS(1);
 
 /// MONITOR_DEFAULTTONEAREST: fall back to the closest monitor when the point
@@ -182,7 +188,7 @@ pub fn monitor_containing_point(x: i32, y: i32) -> Result<Option<MonitorInfo>, M
 pub fn monitor_under_cursor() -> Result<MonitorInfo, MonitorError> {
     let mut point = POINT::default();
     // SAFETY: point is a valid out-parameter.
-    if !unsafe { GetCursorPos(&mut point) }.as_bool() {
+    if unsafe { GetCursorPos(&mut point) }.is_err() {
         // A session without an interactive desktop has no cursor; fall back to
         // the primary monitor rather than failing the whole hotkey press.
         debug!("GetCursorPos failed; falling back to the primary monitor");

@@ -7,7 +7,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SWP_SHOWWINDOW, SW_SHOWNOACTIVATE,
 };
 
-use crate::geometry::{center_horizontally_weighted_down, center_in, fit_into, Placement, Rect};
+use crate::geometry::{
+    center_horizontally_weighted_down, center_in, fit_into, Placement, Rect,
+};
 
 /// Where a panel is placed inside its work area.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

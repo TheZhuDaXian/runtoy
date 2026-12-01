@@ -21,7 +21,9 @@
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use runtoy_plugin_host::{Health, PluginError, PluginProcess, PluginSpec, RestartPolicy, Timeouts};
+use runtoy_plugin_host::{
+    Health, PluginError, PluginProcess, PluginSpec, RestartPolicy, Timeouts,
+};
 use runtoy_plugin_sdk::QueryJson;
 
 /// Locate the fixture binary: the environment variable wins, then the default

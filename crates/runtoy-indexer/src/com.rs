@@ -14,7 +14,9 @@
 
 use windows::core::{Interface, IUnknown, GUID};
 use windows::Win32::Foundation::RPC_E_CHANGED_MODE;
-use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, COINIT, CLSCTX};
+use windows::Win32::System::Com::{
+    CoCreateInstance, CoInitializeEx, CoUninitialize, COINIT, CLSCTX,
+};
 
 /// `COINIT_APARTMENTTHREADED` as a raw value.
 ///

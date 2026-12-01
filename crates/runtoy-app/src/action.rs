@@ -373,7 +373,9 @@ pub mod externals {
         use windows::Win32::System::DataExchange::{
             CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
         };
-        use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
+        use windows::Win32::System::Memory::{
+            GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE,
+        };
 
         const CF_UNICODETEXT: u32 = 13;
 
@@ -470,8 +472,9 @@ pub mod externals {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
     use runtoy_types::Icon;
+
+    use std::path::PathBuf;
 
     fn item_with(source: &str, action: Action) -> Item {
         Item {
@@ -542,7 +545,12 @@ mod tests {
         let error = executor
             .execute(&Action::Internal("no-such-command".to_string()))
             .expect_err("must not be silently ignored");
-        assert_eq!(error, ExecuteError::UnknownInternal { key: "no-such-command".to_string() });
+        assert_eq!(
+            error,
+            ExecuteError::UnknownInternal {
+                key: "no-such-command".to_string()
+            }
+        );
         // The message must name the key, otherwise the user cannot act on it.
         assert!(error.to_string().contains("no-such-command"));
     }

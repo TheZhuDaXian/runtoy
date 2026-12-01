@@ -283,7 +283,10 @@ mod tests {
     #[test]
     fn typing_a_query_searches_and_renders() {
         let mut registry = ProviderRegistry::new();
-        registry.register(Box::new(FakeProvider::new("fake", vec![item("chrome", 10, Action::None)])));
+        registry.register(Box::new(FakeProvider::new(
+            "fake",
+            vec![item("chrome", 10, Action::None)],
+        )));
         let mut palette = palette_with(registry);
 
         let effects = palette.handle(AppEvent::QueryChanged("chr".to_string()));

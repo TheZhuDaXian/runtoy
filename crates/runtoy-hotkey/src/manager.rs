@@ -340,7 +340,10 @@ enum LoopAction {
 
 /// Apply every queued command. Called after each message so a wake message
 /// translates into "handle whatever the caller queued".
-fn drain_commands(commands: &mpsc::Receiver<Command>, current: &mut Option<HotkeySpec>) -> LoopAction {
+fn drain_commands(
+    commands: &mpsc::Receiver<Command>,
+    current: &mut Option<HotkeySpec>,
+) -> LoopAction {
     loop {
         match commands.try_recv() {
             Ok(Command::Apply(next, ack)) => {

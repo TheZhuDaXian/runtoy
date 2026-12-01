@@ -20,8 +20,24 @@ use windows::Win32::System::Registry::{
 /// windows-rs wide-string macro generation.
 const RUN_KEY: PCWSTR = PCWSTR(RUN_KEY_WIDE.as_ptr());
 
+/// Encode an ASCII string as NUL-terminated UTF-16 at compile time.
+///
+/// The Win32 registry calls want a wide string; spelling the array out by hand
+/// is unreadable, and a runtime `encode_utf16().collect()` cannot live in a
+/// `const`. Only ASCII is accepted, which is all these fixed names need.
+const fn wide(s: &str) -> [u16; 46] {
+    let bytes = s.as_bytes();
+    let mut out = [0u16; 46];
+    let mut i = 0;
+    while i < bytes.len() {
+        out[i] = bytes[i] as u16;
+        i += 1;
+    }
+    out
+}
+
 /// The Run key path as UTF-16, NUL terminated.
-const RUN_KEY_WIDE: [u16; 46] = [83, 111, 102, 116, 119, 97, 114, 101, 92, 77, 105, 99, 114, 111, 115, 111, 102, 116, 92, 87, 105, 110, 100, 111, 119, 115, 92, 67, 117, 114, 114, 101, 110, 116, 86, 101, 114, 115, 105, 111, 110, 92, 82, 117, 110, 0];
+const RUN_KEY_WIDE: [u16; 46] = wide("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
 
 /// The value name Runtoy writes under the Run key.
 const VALUE_NAME: PCWSTR = PCWSTR(VALUE_NAME_WIDE.as_ptr());

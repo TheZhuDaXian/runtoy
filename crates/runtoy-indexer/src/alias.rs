@@ -267,7 +267,10 @@ mod tests {
 
     #[test]
     fn iter_exposes_every_entry() {
-        let names: Vec<char> = sample().iter().map(|e| e.name.chars().next().unwrap_or('?')).collect();
+        let names: Vec<char> = sample()
+            .iter()
+            .map(|e| e.name.chars().next().unwrap_or('?'))
+            .collect();
         assert_eq!(names.len(), 2);
     }
 }

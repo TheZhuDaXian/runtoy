@@ -189,7 +189,8 @@ impl AppState {
         if count == 0 || delta == 0 {
             return;
         }
-        let count = i64::try_from(count).unwrap_or(i64::MAX); // INVARIANT: a Vec length always fits in i64
+        // INVARIANT: a Vec length always fits in i64.
+        let count = i64::try_from(count).unwrap_or(i64::MAX);
         let current = i64::try_from(self.selected.unwrap_or(0)).unwrap_or(0);
         let delta = i64::try_from(delta).unwrap_or(0);
         let next = current.saturating_add(delta).rem_euclid(count);

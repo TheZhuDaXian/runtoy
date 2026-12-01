@@ -100,7 +100,12 @@ pub fn center_in(work_area: Rect, width: i32, height: i32) -> Placement {
 ///
 /// A spotlight palette looks wrong dead-centre vertically; the usual choice is
 /// around 25% of the free space, i.e. weighted toward the top.
-pub fn center_horizontally_weighted_down(work_area: Rect, width: i32, height: i32, permille: i32) -> Placement {
+pub fn center_horizontally_weighted_down(
+    work_area: Rect,
+    width: i32,
+    height: i32,
+    permille: i32,
+) -> Placement {
     let free_w = work_area.width().saturating_sub(width).max(0);
     let free_h = work_area.height().saturating_sub(height).max(0);
     let permille = permille.clamp(0, 1000);

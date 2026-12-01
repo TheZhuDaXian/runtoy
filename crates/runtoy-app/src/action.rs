@@ -143,11 +143,7 @@ impl ActionExecutor {
     ///
     /// Returns `false` when the key was already taken, so a built-in command
     /// cannot be silently overridden by a plugin.
-    pub fn register_internal(
-        &mut self,
-        key: impl Into<String>,
-        handler: InternalHandler,
-    ) -> bool {
+    pub fn register_internal(&mut self, key: impl Into<String>, handler: InternalHandler) -> bool {
         let key = key.into();
         if self.handlers.contains_key(&key) {
             tracing::warn!(key = %key, "duplicate internal handler ignored");
@@ -399,7 +395,11 @@ pub mod externals {
             // memory (that is the size we allocated) and the source slice is
             // exactly that long.
             unsafe {
-                std::ptr::copy_nonoverlapping(buffer.as_ptr(), destination.cast::<u16>(), buffer.len())
+                std::ptr::copy_nonoverlapping(
+                    buffer.as_ptr(),
+                    destination.cast::<u16>(),
+                    buffer.len(),
+                )
             };
 
             // SAFETY: the handle is still locked exactly once.
@@ -512,7 +512,9 @@ mod tests {
     fn internal_action_without_an_argument_passes_an_empty_string() {
         let mut executor = ActionExecutor::new();
         executor.register_fn("reload", |argument| Ok(format!("[{argument}]")));
-        let outcome = executor.execute(&Action::Internal("reload".to_string())).expect("registered");
+        let outcome = executor
+            .execute(&Action::Internal("reload".to_string()))
+            .expect("registered");
         assert_eq!(
             outcome,
             ActionOutcome::Handled { key: "reload".to_string(), detail: "[]".to_string() }
@@ -544,7 +546,9 @@ mod tests {
         let mut executor = ActionExecutor::new();
         executor.register_fn("explode", |_| Err("disk on fire".to_string()));
 
-        let error = executor.execute(&Action::Internal("explode now".to_string())).expect_err("fails");
+        let error = executor
+            .execute(&Action::Internal("explode now".to_string()))
+            .expect_err("fails");
         match &error {
             ExecuteError::InternalFailed { key, reason } => {
                 assert_eq!(key, "explode");

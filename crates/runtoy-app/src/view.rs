@@ -214,7 +214,10 @@ mod tests {
             IconView::from(&Icon::Glyph("\u{E774}".to_string())),
             IconView::Glyph("\u{E774}".to_string())
         );
-        assert!(matches!(IconView::from(&Icon::Url("https://x/y.png".to_string())), IconView::Url(_)));
+        assert!(matches!(
+            IconView::from(&Icon::Url("https://x/y.png".to_string())),
+            IconView::Url(_)
+        ));
         assert!(matches!(IconView::from(&Icon::File("C:\\a.ico".into())), IconView::File(_)));
     }
 

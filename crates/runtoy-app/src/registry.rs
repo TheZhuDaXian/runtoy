@@ -273,7 +273,10 @@ impl ProviderRegistry {
         let started = Instant::now();
         let Some(provider) = self.provider(&plan.provider_id) else {
             // The registry was mutated between planning and running.
-            tracing::error!(provider = %plan.provider_id, "planned provider is no longer registered");
+            tracing::error!(
+                provider = %plan.provider_id,
+                "planned provider is no longer registered"
+            );
             return ProviderResponse {
                 provider_id: plan.provider_id.clone(),
                 provider_name: plan.provider_name.clone(),
@@ -572,7 +575,10 @@ mod tests {
     fn prefix_route_sends_the_query_only_to_the_bound_provider() {
         let mut registry = ProviderRegistry::new();
         registry.register(Box::new(FakeProvider::new("apps", vec![item("apps", "a", 500)])));
-        registry.register(Box::new(FakeProvider::new("websearch", vec![item("websearch", "w", 10)])));
+        registry.register(Box::new(FakeProvider::new(
+            "websearch",
+            vec![item("websearch", "w", 10)],
+        )));
 
         let outcome = registry.search("? rust", &config(8));
 
@@ -595,7 +601,10 @@ mod tests {
         // input also starts like the "??" alias, which is exactly the ambiguity
         // the prefix-first rule exists to settle.
         let mut registry = ProviderRegistry::new();
-        registry.register(Box::new(FakeProvider::new("websearch", vec![item("websearch", "w", 10)])));
+        registry.register(Box::new(FakeProvider::new(
+            "websearch",
+            vec![item("websearch", "w", 10)],
+        )));
 
         let outcome = registry.search("?? rust", &config(8));
         match outcome.routing {
@@ -695,7 +704,10 @@ mod tests {
             "apps",
             vec![item("apps", "shared", 100), item("apps", "unique-a", 50)],
         )));
-        registry.register(Box::new(FakeProvider::new("plugin", vec![item("plugin", "shared", 400)])));
+        registry.register(Box::new(FakeProvider::new(
+            "plugin",
+            vec![item("plugin", "shared", 400)],
+        )));
 
         let outcome = registry.search("x", &config(8));
         let ids: Vec<&str> = outcome.items.iter().map(|i| i.id.as_str()).collect();

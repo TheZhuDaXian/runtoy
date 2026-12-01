@@ -114,7 +114,10 @@ fn tokenize(input: &str) -> Result<Vec<Token>, CalcError> {
 
             let radix_next = chars.get(i + 1).copied();
             let is_radix = c == '0'
-                && matches!(radix_next, Some('x') | Some('X') | Some('b') | Some('B') | Some('o') | Some('O'));
+                && matches!(
+                    radix_next,
+                    Some('x') | Some('X') | Some('b') | Some('B') | Some('o') | Some('O')
+                );
             if is_radix {
                 let radix_char = radix_next.unwrap_or('x');
                 i += 2;

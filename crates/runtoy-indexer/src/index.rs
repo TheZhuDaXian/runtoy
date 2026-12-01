@@ -303,7 +303,10 @@ impl IndexWorker {
             }
             Err(err) => {
                 // The index still works, it just will not refresh on its own.
-                tracing::warn!(error = %err, "cannot spawn the index worker; refresh will be manual");
+                tracing::warn!(
+                    error = %err,
+                    "cannot spawn the index worker; refresh will be manual"
+                );
                 IndexWorker {
                     index,
                     stop,

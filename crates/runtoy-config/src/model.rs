@@ -462,7 +462,8 @@ mod tests {
         // Only one field set. This is the regression that struct-level
         // #[serde(default)] would get wrong: the hotkey would come back empty
         // and max_results would be 0, which then fails validation.
-        let parsed: RuntoyConfig = toml::from_str("max_results = 12").expect("partial config parses");
+        let parsed: RuntoyConfig =
+            toml::from_str("max_results = 12").expect("partial config parses");
         assert_eq!(parsed.max_results, 12);
         assert_eq!(parsed.hotkey, "Win+Alt+Space");
         assert_eq!(parsed.theme, "system");

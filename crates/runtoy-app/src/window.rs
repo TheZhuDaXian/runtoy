@@ -22,7 +22,9 @@ use std::sync::{Arc, Mutex};
 
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
-use runtoy_window::{center_on_work_area, enable_per_monitor_dpi_awareness, monitor_under_cursor, VerticalAnchor};
+use runtoy_window::{
+    center_on_work_area, enable_per_monitor_dpi_awareness, monitor_under_cursor, VerticalAnchor,
+};
 
 use crate::app::Palette;
 use crate::bridge::{BridgeMessage, BridgeResponse};

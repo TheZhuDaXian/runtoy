@@ -102,7 +102,10 @@ pub fn apply_backdrop(hwnd: HWND, material: BackdropMaterial) -> Result<(), Back
 }
 
 /// Ask DWM to round (or square off) the window corners.
-pub fn apply_rounded_corners(hwnd: HWND, preference: CornerPreference) -> Result<(), BackdropError> {
+pub fn apply_rounded_corners(
+    hwnd: HWND,
+    preference: CornerPreference,
+) -> Result<(), BackdropError> {
     if hwnd.0.is_null() {
         return Err(BackdropError::NullHandle);
     }

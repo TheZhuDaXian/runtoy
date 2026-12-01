@@ -83,7 +83,13 @@ pub fn center_on_work_area(
 }
 
 /// Move and resize a window without touching its z-order or activation state.
-pub fn move_and_resize(hwnd: HWND, x: i32, y: i32, width: i32, height: i32) -> Result<(), WindowError> {
+pub fn move_and_resize(
+    hwnd: HWND,
+    x: i32,
+    y: i32,
+    width: i32,
+    height: i32,
+) -> Result<(), WindowError> {
     if hwnd.0.is_null() {
         return Err(WindowError::NullHandle);
     }
@@ -114,7 +120,15 @@ pub fn apply_topmost(hwnd: HWND) -> Result<(), WindowError> {
     // SAFETY: hwnd checked non-null. SWP_NOMOVE|SWP_NOSIZE keep the geometry,
     // only the z-order changes.
     unsafe {
-        SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE)?;
+        SetWindowPos(
+            hwnd,
+            Some(HWND_TOPMOST),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE,
+        )?;
     }
     Ok(())
 }

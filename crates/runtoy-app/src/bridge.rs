@@ -200,7 +200,8 @@ mod tests {
         let json = serde_json::to_string(&view).expect("serialises");
         assert_eq!(json, r#"{"type":"notify","message":"Copied"}"#);
 
-        let hide = serde_json::to_string(&EffectView::from(&PaletteEffect::HideWindow)).expect("serialises");
+        let hide = serde_json::to_string(&EffectView::from(&PaletteEffect::HideWindow))
+            .expect("serialises");
         assert_eq!(hide, r#"{"type":"hide_window"}"#);
     }
 

@@ -46,8 +46,12 @@ pub mod bootstrap;
 pub mod bridge;
 pub mod event;
 pub mod registry;
+pub mod settings;
 pub mod state;
 pub mod view;
+
+#[cfg(feature = "tauri-host")]
+pub mod hotkey;
 
 #[cfg(feature = "tauri-host")]
 pub mod window;

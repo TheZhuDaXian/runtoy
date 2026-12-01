@@ -183,20 +183,12 @@ impl Palette {
 
         match self.executor.execute_item(&self.registry, &item) {
             Ok(outcome) => {
-                let notice = outcome.describe();
-                tracing::info!(item = %item.id, action = %notice, "action executed");
-                self.notice = if notice.is_empty() {
-                    None
-                } else {
-                    Some(notice.clone())
-                };
-                let mut effects = Vec::new();
-                if !notice.is_empty() {
-                    effects.push(PaletteEffect::Notify(notice));
-                }
-                // A successful run dismisses the palette, like every launcher.
-                effects.push(PaletteEffect::HideWindow);
-                effects
+                tracing::info!(item = %item.id, action = %outcome.describe(), "action executed");
+                // Close immediately. Also emitting Notify made the palette show
+                // a status line and hide in the same frame, which reads as
+                // "nothing happened". The launched app is the feedback.
+                self.notice = None;
+                vec![PaletteEffect::HideWindow]
             }
             Err(error) => {
                 // Failures keep the palette open so the user can see the reason

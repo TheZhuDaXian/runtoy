@@ -13,6 +13,12 @@
       chrome, so nothing in this file may try to re-create it.
     -->
     <main class="palette" id="palette">
+      <!--
+        Drag handle. data-tauri-drag-region lets Tauri move the window on left
+        button drag; it must NOT cover the input, or typing stops working.
+      -->
+      <div class="drag-bar" data-tauri-drag-region aria-hidden="true"></div>
+
       <div class="search-row">
         <span class="group-chip" id="group-chip" hidden></span>
         <!--
@@ -35,6 +41,76 @@
       </div>
 
       <ul class="results" id="results" role="listbox" aria-label="结果"></ul>
+
+      <!--
+        Settings is a view inside the same document, not a second page: navigating
+        would reload the WebView and destroy the palette state and the IME session.
+        main.js toggles .is-open on <main> to swap between search and settings.
+      -->
+      <section class="settings" id="settings" hidden aria-label="设置">
+        <div class="settings-scroll">
+          <div class="settings-group">
+            <h2>外观</h2>
+
+            <label class="settings-row">
+              <span class="settings-label">透明度</span>
+              <input id="opt-alpha" class="settings-range" type="range" min="40" max="100" step="1" />
+              <output id="opt-alpha-out" class="settings-value">92%</output>
+            </label>
+
+            <label class="settings-row">
+              <span class="settings-label">背景材质</span>
+              <select id="opt-backdrop" class="settings-select">
+                <option value="none">无</option>
+                <option value="acrylic">亚克力</option>
+                <option value="mica">云母</option>
+                <option value="mica_alt">云母 Alt</option>
+              </select>
+            </label>
+
+            <label class="settings-row">
+              <span class="settings-label">主题</span>
+              <select id="opt-theme" class="settings-select">
+                <option value="system">跟随系统</option>
+                <option value="dark">深色</option>
+                <option value="light">浅色</option>
+              </select>
+            </label>
+
+            <label class="settings-row">
+              <span class="settings-label">圆角</span>
+              <input id="opt-rounded" type="checkbox" class="settings-check" />
+            </label>
+          </div>
+
+          <div class="settings-group">
+            <h2>行为</h2>
+
+            <label class="settings-row">
+              <span class="settings-label">最多显示结果</span>
+              <input id="opt-max" class="settings-number" type="number" min="1" max="50" />
+            </label>
+
+            <label class="settings-row">
+              <span class="settings-label">失去焦点时隐藏</span>
+              <input id="opt-hide-blur" type="checkbox" class="settings-check" />
+            </label>
+          </div>
+
+          <div class="settings-group">
+            <h2>快捷键</h2>
+            <label class="settings-row">
+              <span class="settings-label">唤起面板</span>
+              <input id="opt-hotkey" class="settings-text" type="text" placeholder="Alt+Space" />
+            </label>
+            <p class="settings-hint">修改后需要重启 Runtoy 才能重新注册热键。</p>
+          </div>
+        </div>
+
+        <div class="settings-status">
+          <span class="notice" id="settings-notice" hidden></span>
+        </div>
+      </section>
 
       <footer class="statusbar">
         <span class="hint" id="hint">↑↓ 选择 · Enter 执行 · Esc 关闭</span>

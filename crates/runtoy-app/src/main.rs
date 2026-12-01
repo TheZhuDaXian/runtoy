@@ -24,11 +24,9 @@ fn main() -> std::process::ExitCode {
         tracing::warn!(%warning, "startup warning");
     }
 
-    // Keep the store alive for the lifetime of the app; dropping it stops the
-    // config watcher.
-    let _store = started.store;
-
-    match runtoy_app::window::run(started.palette) {
+    // The store moves into the window: it both keeps the config watcher alive and
+    // lets the settings screen persist what the user changes.
+    match runtoy_app::window::run(started.palette, started.store) {
         Ok(()) => {
             tracing::info!("runtoy exited");
             std::process::ExitCode::SUCCESS

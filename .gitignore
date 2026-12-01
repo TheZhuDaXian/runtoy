@@ -12,6 +12,9 @@ node_modules/
 /ui/node_modules/
 *.log
 
+# Local scratch: holds a credential file used by the release trigger script.
+/.tmp/
+
 # Scratch space used while researching the PowerToys Command Palette.
 # Raw fetched pages, not source: they must not be committed.
 /research-tmp/

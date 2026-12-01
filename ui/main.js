@@ -223,10 +223,21 @@ document.addEventListener("keydown", async (event) => {
       break;
     case "Enter":
       event.preventDefault();
+      // A bare "settings" is how the panel is reached without a command system:
+      // typing it and pressing Enter opens the settings view.
+      if (queryEl.value.trim().toLowerCase() === "settings") {
+        await openSettings();
+        break;
+      }
       await apply(await send({ type: "execute" }));
       break;
     case "Escape":
       event.preventDefault();
+      // Escape unwinds one level at a time: settings first, then the palette.
+      if (settingsOpen) {
+        closeSettings();
+        break;
+      }
       await apply(await send({ type: "hide" }));
       break;
     default:
@@ -283,3 +294,144 @@ window.addEventListener("focus", () => {
 
 // Ask for the first frame once everything is wired.
 requestFrame();
+
+// Apply the saved opacity before the first paint is meaningful. get_config also
+// answers with a frame, so this doubles as an early connectivity check.
+void (async () => {
+  const response = await send({ type: "get_config" });
+  if (response && response.config) {
+    const percent = Math.round((response.config.appearance?.panel_alpha ?? 0.92) * 100);
+    previewAlpha(percent);
+  }
+})();
+
+/* ========================================================================== */
+/* Settings view                                                              */
+/*                                                                           */
+/* Lives in the same document as the search box; opening it only toggles a    */
+/* class, so the WebView never reloads and the IME session survives.          */
+/* ========================================================================== */
+
+const paletteEl = document.getElementById("palette");
+const settingsEl = document.getElementById("settings");
+const settingsNoticeEl = document.getElementById("settings-notice");
+
+const optAlpha = document.getElementById("opt-alpha");
+const optAlphaOut = document.getElementById("opt-alpha-out");
+const optBackdrop = document.getElementById("opt-backdrop");
+const optTheme = document.getElementById("opt-theme");
+const optRounded = document.getElementById("opt-rounded");
+const optMax = document.getElementById("opt-max");
+const optHideBlur = document.getElementById("opt-hide-blur");
+const optHotkey = document.getElementById("opt-hotkey");
+
+let settingsOpen = false;
+
+/** Show a short status line under the settings list. */
+function settingsSay(message) {
+  if (!settingsNoticeEl) return;
+  settingsNoticeEl.hidden = !message;
+  settingsNoticeEl.textContent = message || "";
+}
+
+/** Reflect the panel opacity in CSS without a round trip. */
+function previewAlpha(percent) {
+  document.documentElement.style.setProperty("--panel-alpha", String(percent / 100));
+  if (optAlphaOut) optAlphaOut.textContent = percent + "%";
+}
+
+/** Send one settings patch to Rust. */
+async function patchSettings(patch) {
+  const response = await send({ type: "set_config", payload: patch });
+  if (response) {
+    apply(response);
+    settingsSay("已保存");
+  } else {
+    settingsSay("保存失败，请查看日志");
+  }
+}
+
+/** Fill the form from the current configuration. */
+function fillSettings(config) {
+  if (!config) return;
+  const alpha = Math.round((config.appearance?.panel_alpha ?? 0.92) * 100);
+  if (optAlpha) optAlpha.value = String(alpha);
+  previewAlpha(alpha);
+  if (optBackdrop) optBackdrop.value = config.appearance?.backdrop ?? "none";
+  if (optTheme) optTheme.value = config.theme ?? "system";
+  if (optRounded) optRounded.checked = Boolean(config.appearance?.rounded_corners ?? true);
+  if (optMax) optMax.value = String(config.max_results ?? 8);
+  if (optHideBlur) optHideBlur.checked = Boolean(config.panel?.hide_on_focus_loss ?? false);
+  if (optHotkey) optHotkey.value = config.hotkey ?? "Alt+Space";
+}
+
+/** Open the settings view. */
+async function openSettings() {
+  if (!paletteEl || !settingsEl) return;
+  settingsOpen = true;
+  paletteEl.classList.add("is-settings");
+  const response = await send({ type: "get_config" });
+  // get_config answers with a frame carrying the config for this form.
+  if (response && response.config) fillSettings(response.config);
+  settingsSay("");
+}
+
+/** Close the settings view and return to search. */
+function closeSettings() {
+  if (!paletteEl) return;
+  settingsOpen = false;
+  paletteEl.classList.remove("is-settings");
+  if (queryEl) queryEl.focus();
+}
+
+if (optAlpha) {
+  optAlpha.addEventListener("input", () => previewAlpha(Number(optAlpha.value)));
+  optAlpha.addEventListener("change", () =>
+    patchSettings({ panel_alpha: Number(optAlpha.value) / 100 }),
+  );
+}
+
+if (optBackdrop) {
+  optBackdrop.addEventListener("change", () => patchSettings({ backdrop: optBackdrop.value }));
+}
+
+if (optTheme) {
+  optTheme.addEventListener("change", () => patchSettings({ theme: optTheme.value }));
+}
+
+if (optRounded) {
+  optRounded.addEventListener("change", () => patchSettings({ rounded_corners: optRounded.checked }));
+}
+
+if (optMax) {
+  optMax.addEventListener("change", () => {
+    const value = Number(optMax.value);
+    if (Number.isFinite(value) && value >= 1) patchSettings({ max_results: value });
+  });
+}
+
+if (optHideBlur) {
+  optHideBlur.addEventListener("change", () =>
+    patchSettings({ hide_on_focus_loss: optHideBlur.checked }),
+  );
+}
+
+if (optHotkey) {
+  optHotkey.addEventListener("change", () => {
+    const text = optHotkey.value.trim();
+    if (text) patchSettings({ hotkey: text });
+  });
+}
+
+// Esc leaves settings first, then hides the palette - the usual nesting.
+window.addEventListener(
+  "keydown",
+  (event) => {
+    if (event.key === "Escape" && settingsOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeSettings();
+    }
+  },
+  true,
+);

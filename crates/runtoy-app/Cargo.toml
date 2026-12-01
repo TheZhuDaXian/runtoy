@@ -9,6 +9,7 @@ description = "Runtoy application shell: provider aggregation, palette state mac
 [dependencies]
 runtoy-commands = { path = "../runtoy-commands" }
 runtoy-config = { path = "../runtoy-config" }
+runtoy-hotkey = { path = "../runtoy-hotkey" }
 runtoy-indexer = { path = "../runtoy-indexer" }
 runtoy-types = { path = "../runtoy-types" }
 runtoy-window = { path = "../runtoy-window" }
@@ -17,7 +18,8 @@ tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
-tokio = { workspace = true }
+# "rt" for the small runtime that pumps global-hotkey events into the GUI thread.
+tokio = { workspace = true, features = ["rt"] }
 
 # Only the action executor needs Win32 (ShellExecuteW + clipboard). Version comes
 # from the workspace so every crate shares one set of Win32 metadata and HWND

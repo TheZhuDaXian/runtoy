@@ -43,7 +43,7 @@ pub const FRAME_EVENT: &str = "runtoy://frame";
 /// `runtoy_hotkey`. Until then hiding on focus loss would strand the window:
 /// the user clicks elsewhere once and has no way to reopen the palette short of
 /// restarting the process.
-const HOTKEY_WIRED: bool = false;
+const HOTKEY_WIRED: bool = true;
 
 /// Palette width in device-independent pixels.
 pub const PALETTE_WIDTH: i32 = 720;
@@ -64,6 +64,19 @@ pub const PALETTE_COMPACT_HEIGHT: i32 = 96;
 /// arrive one keystroke at a time, so a plain mutex is more predictable here than
 /// a channel pair.
 pub type SharedPalette = Arc<Mutex<Palette>>;
+
+/// The config store, shared with the IPC command so settings can be persisted.
+///
+/// `None` when the config directory could not be located: settings still apply to
+/// the running app, they just are not written anywhere.
+pub struct SharedStore(pub Option<Arc<runtoy_config::ConfigStore>>);
+
+impl SharedStore {
+    /// Borrow the store, if startup managed to reach one.
+    pub fn get(&self) -> Option<&runtoy_config::ConfigStore> {
+        self.0.as_deref()
+    }
+}
 
 /// Build the shared palette handle.
 pub fn shared(palette: Palette) -> SharedPalette {
@@ -105,7 +118,55 @@ fn lock(state: &SharedPalette) -> std::sync::MutexGuard<'_, Palette> {
 ///
 /// Public so the IPC command and any future test harness share one code path.
 pub fn dispatch(state: &SharedPalette, message: BridgeMessage) -> BridgeResponse {
+    dispatch_with_store(state, None, message)
+}
+
+/// Same as [`dispatch`], but can persist settings when a store is supplied.
+///
+/// The store is optional because the test harness and the frameless paths do not
+/// own one; without it a settings change still applies to the running app, it
+/// just is not written to disk.
+pub fn dispatch_with_store(
+    state: &SharedPalette,
+    store: Option<&runtoy_config::ConfigStore>,
+    message: BridgeMessage,
+) -> BridgeResponse {
     let mut palette = lock(state);
+
+    // Settings messages are answered here rather than through the event
+    // vocabulary: they read or change configuration, not the result list.
+    if let BridgeMessage::GetConfig = &message {
+        let mut frame = BridgeResponse::new(palette.snapshot(), &[PaletteEffect::Render]);
+        frame.config = Some(crate::bridge::SettingsView::from_config(palette.config()));
+        return frame;
+    }
+
+    if let BridgeMessage::SetConfig(patch) = &message {
+        let mut config = palette.config().clone();
+        let applied = crate::settings::apply(&mut config, patch);
+        let effects = palette.set_config(config.clone());
+
+        if let Some(store) = store {
+            if let Err(error) = store.save(&config) {
+                tracing::warn!(%error, "settings changed but could not be saved");
+            }
+        }
+
+        tracing::info!(
+            appearance = applied.appearance,
+            limit = applied.limit,
+            hotkey = applied.hotkey,
+            "settings updated"
+        );
+
+        // Echo the effective values back: a rejected value (out of range, an
+        // unknown palette name) must not leave the form showing what the user
+        // typed when the app is running with something else.
+        let mut frame = BridgeResponse::new(palette.snapshot(), &effects);
+        frame.config = Some(crate::bridge::SettingsView::from_config(palette.config()));
+        return frame;
+    }
+
     match message.to_event() {
         // `Ready` carries no user intent: answer with a frame, change nothing.
         None => BridgeResponse::new(palette.snapshot(), &[PaletteEffect::Render]),
@@ -191,11 +252,28 @@ pub fn handle_and_render(window: &WebviewWindow, state: &SharedPalette, message:
 fn runtow_dispatch(
     window: WebviewWindow,
     state: tauri::State<'_, SharedPalette>,
+    store: tauri::State<'_, SharedStore>,
     message: BridgeMessage,
 ) -> Result<String, String> {
-    let response = dispatch(state.inner(), message);
+    let response = dispatch_with_store(state.inner(), store.get(), message);
     apply_window_effects(&window, &response.effects);
     Ok(response.to_json())
+}
+
+/// The hotkey string the user configured, read from the managed palette.
+///
+/// Falls back to the PowerToys-compatible default when the state lock is
+/// poisoned; a startup warning beats refusing to register any hotkey at all.
+fn state_config_hotkey(app: &tauri::AppHandle) -> String {
+    let state = app.state::<SharedPalette>();
+    let configured = match state.lock() {
+        Ok(palette) => palette.config().hotkey.clone(),
+        Err(poisoned) => {
+            tracing::warn!("palette state was poisoned; using the default hotkey");
+            poisoned.into_inner().config().hotkey.clone()
+        }
+    };
+    configured
 }
 
 /// Fetch the first frame and push it to the WebView.
@@ -215,7 +293,7 @@ fn bootstrap(window: &WebviewWindow) {
 /// Build the Tauri application and run it.
 ///
 /// Never returns on success, which is the normal shape of a GUI entry point.
-pub fn run(palette: Palette) -> Result<(), String> {
+pub fn run(palette: Palette, store: Option<runtoy_config::ConfigStore>) -> Result<(), String> {
     // Must happen before any window exists, or a mixed-DPI desk places the
     // palette with the wrong scale factor.
     if let Err(error) = enable_per_monitor_dpi_awareness() {
@@ -226,21 +304,26 @@ pub fn run(palette: Palette) -> Result<(), String> {
 
     tauri::Builder::default()
         .manage(state)
+        .manage(SharedStore(store.map(Arc::new)))
         .invoke_handler(tauri::generate_handler![runtow_dispatch])
         .setup(|app| {
             let window = app
                 .get_webview_window(PALETTE_LABEL)
                 .ok_or("palette window is missing from tauri.conf.json")?;
 
-            // Show the palette immediately. tauri.conf.json creates it with
-            // visible: false so that it can be positioned before it appears, and
-            // the hotkey path that would otherwise reveal it is not wired yet -
-            // without this the process runs with no window on screen.
+            // Register the global hotkey first: if it fails (another app owns
+            // the combination) the palette must still open, with a warning.
+            let hotkey = state_config_hotkey(app);
+            match crate::hotkey::install(&window, &hotkey) {
+                Ok(()) => tracing::info!(%hotkey, "global hotkey registered"),
+                Err(error) => tracing::warn!(%error, "global hotkey unavailable"),
+            }
+
+            // Open visibly on first launch. Once the hotkey is working the
+            // palette is normally summoned with it, but a freshly installed app
+            // that starts with no window looks broken.
             show_palette(&window);
             bootstrap(&window);
-
-            // TODO(ui): register the global hotkey through runtoy-hotkey here and
-            // translate HotkeyEvent into AppEvent::Show / AppEvent::Hide.
             Ok(())
         })
         .on_window_event(|window, event| {

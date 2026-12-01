@@ -57,10 +57,16 @@ pub struct RuntoyConfig {
 }
 
 fn d_hotkey() -> String {
-    "Win+Alt+Space".to_string()
+    // Alt+Space, chosen by the project owner. Win+Alt+Space is PowerToys' binding;
+    // opting for a plain Alt chord avoids colliding with it when both run.
+    "Alt+Space".to_string()
 }
 fn d_theme() -> String {
     "system".to_string()
+}
+fn d_panel_alpha() -> f64 {
+    // Matches --panel-alpha in ui/style.css so the first paint has no jump.
+    0.92
 }
 fn d_max_results() -> usize {
     8
@@ -222,6 +228,13 @@ pub struct AppearanceConfig {
     /// Animate open and close.
     #[serde(default = "d_true")]
     pub animations: bool,
+    /// Panel opacity, 0.0 to 1.0.
+    ///
+    /// Applied by the front end as a CSS custom property rather than by the
+    /// window: the panel is drawn by the WebView, so its background alpha is a
+    /// style concern, while `backdrop` is what asks DWM for real blur.
+    #[serde(default = "d_panel_alpha")]
+    pub panel_alpha: f64,
 }
 
 impl Default for AppearanceConfig {
@@ -230,6 +243,7 @@ impl Default for AppearanceConfig {
             backdrop: BackdropTheme::default(),
             rounded_corners: d_true(),
             animations: d_true(),
+            panel_alpha: d_panel_alpha(),
         }
     }
 }
@@ -448,7 +462,7 @@ mod tests {
     #[test]
     fn defaults_are_the_documented_ones() {
         let c = RuntoyConfig::default();
-        assert_eq!(c.hotkey, "Win+Alt+Space");
+        assert_eq!(c.hotkey, "Alt+Space");
         assert_eq!(c.max_results, 8);
         assert_eq!(c.theme, "system");
         assert_eq!(c.panel.mode, PanelMode::FullPalette);
@@ -475,7 +489,7 @@ mod tests {
         let parsed: RuntoyConfig =
             toml::from_str("max_results = 12").expect("partial config parses");
         assert_eq!(parsed.max_results, 12);
-        assert_eq!(parsed.hotkey, "Win+Alt+Space");
+        assert_eq!(parsed.hotkey, "Alt+Space");
         assert_eq!(parsed.theme, "system");
         assert_eq!(parsed.panel, PanelConfig::default());
         assert_eq!(parsed.dock, DockConfig::default());

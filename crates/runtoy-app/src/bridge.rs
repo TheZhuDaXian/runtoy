@@ -44,6 +44,42 @@ pub enum BridgeMessage {
     Hide,
     /// The WebView finished loading and wants the first frame.
     Ready,
+    /// The settings view opened and wants the current configuration.
+    GetConfig,
+    /// The user changed something in settings.
+    ///
+    /// A partial patch rather than a whole config: the UI sends only the fields
+    /// it owns, so a setting the user never touched cannot be overwritten with a
+    /// stale value from the WebView's copy.
+    SetConfig(Box<ConfigPatch>),
+}
+
+/// The subset of a config the settings screen can change.
+///
+/// Every field is optional so a patch carries only what the user touched.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ConfigPatch {
+    /// Panel opacity, 0.0 to 1.0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub panel_alpha: Option<f64>,
+    /// Backdrop material name: none, acrylic, mica, mica_alt.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backdrop: Option<String>,
+    /// Theme name: system, dark, light.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theme: Option<String>,
+    /// Draw rounded window corners.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rounded_corners: Option<bool>,
+    /// Maximum number of visible results.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_results: Option<usize>,
+    /// Hide the palette when it loses focus.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hide_on_focus_loss: Option<bool>,
+    /// Global hotkey string.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hotkey: Option<String>,
 }
 
 impl BridgeMessage {
@@ -69,7 +105,10 @@ impl BridgeMessage {
             BridgeMessage::Execute => Some(AppEvent::Execute),
             BridgeMessage::ExecuteIndex { index } => Some(AppEvent::ExecuteIndex(*index)),
             BridgeMessage::Hide => Some(AppEvent::Hide),
-            BridgeMessage::Ready => None,
+            // Neither of these changes what the palette shows; the host answers
+            // them directly (GetConfig returns the current values, SetConfig
+            // writes them and echoes a fresh frame).
+            BridgeMessage::Ready | BridgeMessage::GetConfig | BridgeMessage::SetConfig(_) => None,
         }
     }
 }
@@ -119,6 +158,50 @@ pub struct BridgeResponse {
     pub snapshot: Snapshot,
     /// Effects the renderer must apply in order.
     pub effects: Vec<EffectView>,
+    /// Settings values, present only in the answer to `get_config`.
+    ///
+    /// Skipped when absent so an ordinary frame serialises exactly as before.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub config: Option<SettingsView>,
+}
+
+/// The settings fields the front end renders.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SettingsView {
+    /// Theme name.
+    pub theme: String,
+    /// Panel opacity 0.0 to 1.0.
+    pub panel_alpha: f64,
+    /// Backdrop material name.
+    pub backdrop: String,
+    /// Rounded window corners.
+    pub rounded_corners: bool,
+    /// Visible result limit.
+    pub max_results: usize,
+    /// Hide on focus loss.
+    pub hide_on_focus_loss: bool,
+    /// Global hotkey text.
+    pub hotkey: String,
+}
+
+impl SettingsView {
+    /// Project the parts of a config the settings screen shows.
+    pub fn from_config(config: &runtoy_config::RuntoyConfig) -> Self {
+        Self {
+            theme: config.theme.clone(),
+            panel_alpha: config.appearance.panel_alpha,
+            backdrop: match config.appearance.backdrop {
+                runtoy_config::BackdropTheme::None => "none".to_string(),
+                runtoy_config::BackdropTheme::Acrylic => "acrylic".to_string(),
+                runtoy_config::BackdropTheme::Mica => "mica".to_string(),
+                runtoy_config::BackdropTheme::MicaAlt => "mica_alt".to_string(),
+            },
+            rounded_corners: config.appearance.rounded_corners,
+            max_results: config.max_results,
+            hide_on_focus_loss: config.panel.hide_on_focus_loss,
+            hotkey: config.hotkey.clone(),
+        }
+    }
 }
 
 impl BridgeResponse {
@@ -127,6 +210,7 @@ impl BridgeResponse {
         Self {
             snapshot,
             effects: effects.iter().map(EffectView::from).collect(),
+            config: None,
         }
     }
 

@@ -58,12 +58,10 @@ impl BridgeMessage {
                 // i32 -> isize is lossless on every Windows target Runtoy ships
                 // (64-bit, and isize is 64-bit there); the fallback keeps this
                 // correct even on a hypothetical 32-bit build without a cast.
-                let delta = isize::try_from(*delta).unwrap_or_else(|_| {
-                    if *delta < 0 {
-                        isize::MIN
-                    } else {
-                        isize::MAX
-                    }
+                let delta = isize::try_from(*delta).unwrap_or(if *delta < 0 {
+                    isize::MIN
+                } else {
+                    isize::MAX
                 });
                 Some(AppEvent::MoveSelection(delta))
             }

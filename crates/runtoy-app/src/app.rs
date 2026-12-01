@@ -219,7 +219,6 @@ impl Palette {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Mutex;
 
     use runtoy_types::{Action, Icon, Item, Provider, Query};
 
@@ -230,7 +229,6 @@ mod tests {
         id: String,
         items: Vec<Item>,
         defaults: Vec<Item>,
-        queries: Mutex<Vec<String>>,
     }
 
     impl FakeProvider {
@@ -239,20 +237,12 @@ mod tests {
                 id: id.to_string(),
                 items,
                 defaults: Vec::new(),
-                queries: Mutex::new(Vec::new()),
             }
         }
 
         fn with_defaults(mut self, items: Vec<Item>) -> Self {
             self.defaults = items;
             self
-        }
-
-        fn queries(&self) -> Vec<String> {
-            self.queries
-                .lock()
-                .map(|guard| guard.clone())
-                .unwrap_or_default()
         }
     }
 
@@ -263,10 +253,7 @@ mod tests {
         fn name(&self) -> &str {
             &self.id
         }
-        fn search(&self, query: &Query, limit: usize) -> Vec<Item> {
-            if let Ok(mut queries) = self.queries.lock() {
-                queries.push(query.text.clone());
-            }
+        fn search(&self, _query: &Query, limit: usize) -> Vec<Item> {
             self.items.iter().take(limit).cloned().collect()
         }
         fn defaults(&self, limit: usize) -> Vec<Item> {

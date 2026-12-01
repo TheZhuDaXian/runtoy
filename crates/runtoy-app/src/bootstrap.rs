@@ -188,12 +188,11 @@ fn register_all(
 
 /// Build the internal action handler table.
 fn build_executor() -> ActionExecutor {
-    let executor = ActionExecutor::new();
     // TODO(commands): built-in commands register their internal handlers here,
-    // e.g. executor.register_fn("open-settings", |page| ...). Nothing is
+    // e.g. ActionExecutor::new().with("open-settings", |page| ...). Nothing is
     // registered yet, so any Action::Internal currently fails loudly, which is
     // the intended behaviour for an unregistered key.
-    executor
+    ActionExecutor::new()
 }
 
 #[cfg(test)]

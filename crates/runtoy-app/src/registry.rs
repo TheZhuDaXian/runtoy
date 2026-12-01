@@ -501,7 +501,6 @@ fn elapsed_at(start: Instant) -> u64 {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Mutex;
 
     use runtoy_types::{Action, Icon};
 
@@ -515,7 +514,6 @@ mod tests {
         prefixes: Vec<char>,
         items: Vec<Item>,
         defaults: Vec<Item>,
-        seen: Mutex<Vec<String>>,
     }
 
     impl FakeProvider {
@@ -526,7 +524,6 @@ mod tests {
                 prefixes: Vec::new(),
                 items,
                 defaults: Vec::new(),
-                seen: Mutex::new(Vec::new()),
             }
         }
 
@@ -538,13 +535,6 @@ mod tests {
         fn with_defaults(mut self, items: Vec<Item>) -> Self {
             self.defaults = items;
             self
-        }
-
-        fn recorded(&self) -> Vec<String> {
-            self.seen
-                .lock()
-                .map(|guard| guard.clone())
-                .unwrap_or_default()
         }
     }
 
@@ -561,10 +551,7 @@ mod tests {
             &self.prefixes
         }
 
-        fn search(&self, query: &Query, limit: usize) -> Vec<Item> {
-            if let Ok(mut seen) = self.seen.lock() {
-                seen.push(query.text.clone());
-            }
+        fn search(&self, _query: &Query, limit: usize) -> Vec<Item> {
             self.items.iter().take(limit).cloned().collect()
         }
 
@@ -591,10 +578,6 @@ mod tests {
             max_results,
             ..RuntoyConfig::default()
         }
-    }
-
-    fn empty_bindings() -> HashMap<String, String> {
-        HashMap::new()
     }
 
     #[test]

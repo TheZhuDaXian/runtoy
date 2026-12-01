@@ -88,9 +88,16 @@ pub struct Placement {
 /// Works with negative work-area origins, which is the normal case on a
 /// multi-monitor setup with a monitor left of primary.
 pub fn center_in(work_area: Rect, width: i32, height: i32) -> Placement {
-    let x = work_area.left + (work_area.width().saturating_sub(width)) / 2;
-    let y = work_area.top + (work_area.height().saturating_sub(height)) / 2;
-    Placement { x, y }
+    // .max(0) is required, not just saturating_sub: a window wider than the work
+    // area would otherwise get a negative free space (-1200 for 2000 in 800),
+    // halve it, and land the window left of the monitor instead of at its origin.
+    // saturating_sub only clamps on i32 overflow, not on a negative result.
+    let free_w = work_area.width().saturating_sub(width).max(0);
+    let free_h = work_area.height().saturating_sub(height).max(0);
+    Placement {
+        x: work_area.left + free_w / 2,
+        y: work_area.top + free_h / 2,
+    }
 }
 
 /// Centre horizontally, but sit vertically at a fraction of the free space.

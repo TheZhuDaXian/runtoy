@@ -468,6 +468,11 @@ pub fn evaluate(input: &str) -> Result<f64, CalcError> {
     let mut p = Parser { tokens, pos: 0 };
     let value = p.additive()?;
     if p.pos < p.tokens.len() {
+        // A `)` that no `(` opened is a specific mistake, so it gets the
+        // specific error rather than being lumped in with stray trailing input.
+        if p.tokens[p.pos..].contains(&Token::RParen) {
+            return Err(CalcError::UnmatchedParen);
+        }
         let rest: Vec<String> = p.tokens[p.pos..]
             .iter()
             .map(|t| format!("{:?}", t))

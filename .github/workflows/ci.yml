@@ -60,6 +60,30 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # rustfmt.toml 要求 Unix 换行；Windows runner 的 checkout 可能把 LF 转成
+      # CRLF，于是 `cargo fmt --check` 报 `Incorrect newline style`。
+      # .gitattributes 已经在版本库层面钉死 LF，这里再兜一层：万一某个文件因为
+      # 历史原因仍是 CRLF，就地转回去，而不是让整个门禁红掉。
+      - name: Normalize line endings to LF
+        shell: pwsh
+        run: |
+          $changed = @()
+          Get-ChildItem -Path 'crates' -Recurse -Filter '*.rs' -File | ForEach-Object {
+            $bytes = [System.IO.File]::ReadAllBytes($_.FullName)
+            if ([System.Array]::IndexOf($bytes, [byte]13) -ge 0) {
+              $text = [System.IO.File]::ReadAllText($_.FullName)
+              $text = $text.Replace("`r`n", "`n").Replace("`r", "`n")
+              [System.IO.File]::WriteAllText($_.FullName, $text)
+              $changed += $_.FullName
+            }
+          }
+          if ($changed.Count -gt 0) {
+            Write-Output "normalized $($changed.Count) file(s) to LF:"
+            $changed | ForEach-Object { Write-Output "  $_" }
+          } else {
+            Write-Output 'all .rs files already use LF'
+          }
+
       # 工具链来源有两层，别只做第一层：
       #   1. dtolnay/rust-toolchain@stable 负责把 rustup 本身装好
       #   2. rust-toolchain.toml（infra-core 维护，当前钉 1.92.0）才是真正生效的版本

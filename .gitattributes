@@ -1,0 +1,14 @@
+# Runtoy 统一使用 LF 换行。
+#
+# 为什么必须写这个文件：rustfmt.toml 里 newline_style = "Unix"，只要工作区出现
+# CRLF，`cargo fmt --check` 就会报 `Incorrect newline style`。而 Windows 上的
+# actions/checkout 默认可能把 LF 转成 CRLF，本地 Windows 编辑器也常这么干。
+# 用 .gitattributes 在版本库层面钉死 LF，比依赖每个人的 core.autocrlf 可靠。
+* text=auto eol=lf
+
+# 明确二进制，避免 Git 试图做换行转换。
+*.png binary
+*.ico binary
+*.exe binary
+*.dll binary
+*.zip binary

@@ -230,7 +230,10 @@ impl ActionExecutor {
             return Err(ExecuteError::EmptyTarget("OpenUrl"));
         }
         externals::shell_execute(url, externals::Verb::Open).map_err(|reason| {
-            ExecuteError::OpenFailed { target: url.to_string(), reason }
+            ExecuteError::OpenFailed {
+                target: url.to_string(),
+                reason,
+            }
         })?;
         Ok(ActionOutcome::Opened(url.to_string()))
     }
@@ -248,13 +251,12 @@ impl ActionExecutor {
         }
         // Dropping the Child detaches it: the launcher must not be the parent that
         // reaps a long-running program, and it must not wait for it either.
-        let child = Command::new(program)
-            .args(args)
-            .spawn()
-            .map_err(|error| ExecuteError::SpawnFailed {
+        let child = Command::new(program).args(args).spawn().map_err(|error| {
+            ExecuteError::SpawnFailed {
                 program: program.display().to_string(),
                 reason: error.to_string(),
-            })?;
+            }
+        })?;
         Ok(ActionOutcome::Spawned(child.id()))
     }
 

@@ -36,8 +36,12 @@ pub struct RuntoyConfig {
     #[serde(default = "d_aliases")]
     pub aliases: AliasTable,
     /// Single-character activation prefixes mapped to a provider id.
+    ///
+    /// Keyed by String, not char: TOML requires every table key to be a string,
+    /// so a HashMap<char, _> fails to serialise with KeyNotString. The public
+    /// lookup takes a char and stringifies it, so callers are unaffected.
     #[serde(default = "d_prefixes")]
-    pub prefixes: HashMap<char, String>,
+    pub prefixes: HashMap<String, String>,
     /// Which built-in command groups are enabled.
     #[serde(default)]
     pub builtin: BuiltinToggles,
@@ -64,7 +68,7 @@ fn d_max_results() -> usize {
 fn d_aliases() -> AliasTable {
     AliasTable::defaults()
 }
-fn d_prefixes() -> HashMap<char, String> {
+fn d_prefixes() -> HashMap<String, String> {
     default_prefixes()
 }
 fn d_engines() -> Vec<WebSearchEngine> {
@@ -76,11 +80,11 @@ fn d_engines() -> Vec<WebSearchEngine> {
 /// These are the literal characters runtoy_types::Query already recognises.
 /// Anything longer, or anything needing the direct/indirect distinction,
 /// belongs in the alias table instead.
-pub fn default_prefixes() -> HashMap<char, String> {
+pub fn default_prefixes() -> HashMap<String, String> {
     let mut prefixes = HashMap::new();
-    prefixes.insert('>', "shell".to_string());
-    prefixes.insert('?', "websearch".to_string());
-    prefixes.insert('@', "apps".to_string());
+    prefixes.insert(">".to_string(), "shell".to_string());
+    prefixes.insert("?".to_string(), "websearch".to_string());
+    prefixes.insert("@".to_string(), "apps".to_string());
     prefixes
 }
 
@@ -416,7 +420,8 @@ impl RuntoyConfig {
 
     /// Look up the provider a single-character prefix routes to.
     pub fn provider_for_prefix(&self, prefix: char) -> Option<&str> {
-        self.prefixes.get(&prefix).map(|s| s.as_str())
+        let key = prefix.to_string();
+        self.prefixes.get(&key).map(|s| s.as_str())
     }
 
     /// True when a plugin id is enabled. Unknown plugins default to enabled so

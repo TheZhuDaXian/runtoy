@@ -28,6 +28,7 @@ use runtoy_window::{
 
 use crate::app::Palette;
 use crate::bridge::{BridgeMessage, BridgeResponse};
+use crate::bridge::EffectView;
 use crate::view::PaletteEffect;
 
 /// The window label used in `tauri.conf.json`.
@@ -146,18 +147,22 @@ fn show_palette(window: &WebviewWindow) {
 }
 
 /// Apply the window-level effects, then render.
-fn apply_window_effects(window: &WebviewWindow, effects: &[PaletteEffect]) {
+///
+/// Takes the flattened [`EffectView`] rather than [`PaletteEffect`] because that
+/// is what a [`BridgeResponse`] already carries: the frame is built once for both
+/// the WebView and this function.
+fn apply_window_effects(window: &WebviewWindow, effects: &[EffectView]) {
     for effect in effects {
         match effect {
-            PaletteEffect::ShowWindow => show_palette(window),
-            PaletteEffect::HideWindow => {
+            EffectView::ShowWindow => show_palette(window),
+            EffectView::HideWindow => {
                 if let Err(error) = window.hide() {
                     tracing::warn!(%error, "could not hide the palette");
                 }
             }
             // Notify/Report reach the user through the snapshot's `notice` field;
             // the WebView renders them, so there is no window work to do.
-            PaletteEffect::Render | PaletteEffect::Notify(_) | PaletteEffect::Report(_) => {}
+            EffectView::Render | EffectView::Notify { .. } | EffectView::Report { .. } => {}
         }
     }
 }
@@ -185,19 +190,18 @@ fn runtow_dispatch(
     Ok(response.to_json())
 }
 
-/// Ask the WebView for a first frame once it has loaded.
+/// Fetch the first frame and push it to the WebView.
+///
+/// The page pulls its own first frame (`requestFrame()` at the end of ui/main.js),
+/// so this exists only for the path where the host wants to push unprompted.
+/// Tauri 2 has no `on_page_load` on a built `WebviewWindow` - the hook lives on
+/// `WebviewWindowBuilder` - and the window here comes from tauri.conf.json, so
+/// the page-driven pull is what actually runs.
 fn bootstrap(window: &WebviewWindow) {
-    let listener_window = window.clone();
-    window.on_page_load(move |_window, _payload| {
-        if let Some(app) = listener_window
-            .app_handle()
-            .get_webview_window(PALETTE_LABEL)
-        {
-            let state = listener_window.app_handle().state::<SharedPalette>();
-            let response = dispatch(state.inner(), BridgeMessage::Ready);
-            push_frame(&app, &response);
-        }
-    });
+    let app = window.app_handle();
+    let state = app.state::<SharedPalette>();
+    let response = dispatch(state.inner(), BridgeMessage::Ready);
+    push_frame(window, &response);
 }
 
 /// Build the Tauri application and run it.

@@ -27,8 +27,8 @@ use runtoy_window::{
 };
 
 use crate::app::Palette;
-use crate::bridge::{BridgeMessage, BridgeResponse};
 use crate::bridge::EffectView;
+use crate::bridge::{BridgeMessage, BridgeResponse};
 use crate::view::PaletteEffect;
 
 /// The window label used in `tauri.conf.json`.

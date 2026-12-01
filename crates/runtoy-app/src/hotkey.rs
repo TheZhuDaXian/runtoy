@@ -26,9 +26,8 @@ use tauri::{AppHandle, Manager, WebviewWindow};
 /// so the caller can surface it as a startup warning instead of failing to
 /// start: a palette without a hotkey is still usable from the taskbar.
 pub fn install(window: &WebviewWindow, hotkey: &str) -> Result<(), String> {
-    let spec = HotkeySpec::parse(hotkey).map_err(|error| {
-        format!("invalid hotkey {hotkey:?}: {error}")
-    })?;
+    let spec =
+        HotkeySpec::parse(hotkey).map_err(|error| format!("invalid hotkey {hotkey:?}: {error}"))?;
 
     let manager = HotkeyManager::start(spec)
         .map_err(|error| format!("could not register hotkey {hotkey:?}: {error}"))?;

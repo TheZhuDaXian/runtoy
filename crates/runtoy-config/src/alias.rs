@@ -44,9 +44,12 @@ impl Alias {
     /// while a bare "file" (still being typed) does not.
     pub fn strip<'a>(&self, input: &'a str) -> Option<&'a str> {
         let rest = input.strip_prefix(self.text.as_str())?;
-        if self.is_direct {
-            Some(rest.trim_start())
-        } else if rest.chars().next().is_some_and(|c| c.is_whitespace()) {
+        // A direct alias fires as soon as the text matches; an indirect one also
+        // needs whitespace after it so that "file" alone is still being typed
+        // while "file report.txt" activates.
+        let fires = self.is_direct
+            || rest.chars().next().is_some_and(|c| c.is_whitespace());
+        if fires {
             Some(rest.trim_start())
         } else {
             None

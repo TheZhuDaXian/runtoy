@@ -42,13 +42,18 @@ pub enum ConfigError {
     },
 
     /// The file exists but is not valid TOML for this schema.
+    ///
+    /// The TOML error is boxed: on its own it is over 128 bytes, which makes
+    /// every Result<_, ConfigError> in this module large enough for clippy's
+    /// result_large_err to reject. One allocation on the error path is a good
+    /// trade for a small Result on every other path.
     #[error("could not parse {path}: {source}")]
     Parse {
         /// The file involved.
         path: PathBuf,
         /// The TOML error.
         #[source]
-        source: toml::de::Error,
+        source: Box<toml::de::Error>,
     },
 
     /// The values parsed but failed validation.
@@ -57,7 +62,7 @@ pub enum ConfigError {
 
     /// Serialising the in-memory config failed (a bug, not a user error).
     #[error("could not serialise the configuration: {0}")]
-    Serialize(#[source] toml::ser::Error),
+    Serialize(#[source] Box<toml::ser::Error>),
 
     /// The file watcher could not be created or failed.
     #[error("config file watcher failed: {0}")]
@@ -347,7 +352,7 @@ pub fn read_config(paths: &ConfigPaths) -> Result<RuntoyConfig, ConfigError> {
     })?;
     let config: RuntoyConfig = toml::from_str(&text).map_err(|source| ConfigError::Parse {
         path: file.clone(),
-        source,
+        source: Box::new(source),
     })?;
     config.validate()?;
     Ok(config)
@@ -360,7 +365,8 @@ pub fn write_config(paths: &ConfigPaths, config: &RuntoyConfig) -> Result<(), Co
         path: directory.to_path_buf(),
         source,
     })?;
-    let text = toml::to_string_pretty(config).map_err(ConfigError::Serialize)?;
+    let text = toml::to_string_pretty(config)
+        .map_err(|source| ConfigError::Serialize(Box::new(source)))?;
     let file = paths.config_file();
     std::fs::write(&file, text).map_err(|source| ConfigError::Io {
         path: file.clone(),

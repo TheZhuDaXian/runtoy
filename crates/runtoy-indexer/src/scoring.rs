@@ -207,15 +207,19 @@ mod tests {
         // The relative order of the Command Palette's verified constants must be
         // preserved; ties are intentional (PathSeparator == Consecutive, and the
         // three unit bonuses share one value).
-        assert!(EXACT > START_OF_WORD);
-        assert!(START_OF_WORD > CONSECUTIVE);
-        assert!(CONSECUTIVE >= PATH_SEPARATOR);
-        assert!(PATH_SEPARATOR >= WORD_SEPARATOR);
-        assert!(WORD_SEPARATOR > CAMEL_CASE);
-        assert!(CAMEL_CASE >= SEPARATOR_ALIGNMENT);
-        assert!(SEPARATOR_ALIGNMENT > CHAR_MATCH);
-        assert!(CHAR_MATCH >= SAME_CASE);
-        assert!(SAME_CASE >= EXACT_SEPARATOR);
-        assert!(EMPTY_QUERY >= 1);
+        // These compare constants, so they are checked at compile time. A plain
+        // runtime assert! would be a constant expression clippy rejects.
+        const {
+            assert!(EXACT > START_OF_WORD);
+            assert!(START_OF_WORD > CONSECUTIVE);
+            assert!(CONSECUTIVE >= PATH_SEPARATOR);
+            assert!(PATH_SEPARATOR >= WORD_SEPARATOR);
+            assert!(WORD_SEPARATOR > CAMEL_CASE);
+            assert!(CAMEL_CASE >= SEPARATOR_ALIGNMENT);
+            assert!(SEPARATOR_ALIGNMENT > CHAR_MATCH);
+            assert!(CHAR_MATCH >= SAME_CASE);
+            assert!(SAME_CASE >= EXACT_SEPARATOR);
+            assert!(EMPTY_QUERY >= 1);
+        }
     }
 }

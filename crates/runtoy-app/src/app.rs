@@ -388,10 +388,10 @@ mod tests {
         palette.handle(AppEvent::QueryChanged("x".to_string()));
 
         let effects = palette.handle(AppEvent::Execute);
-        assert!(effects.contains(&PaletteEffect::HideWindow));
-        assert!(effects
-            .iter()
-            .any(|effect| matches!(effect, PaletteEffect::Notify(_))));
+        // Dismiss, and dismiss only: a launcher that also flashes a status line
+        // while closing reads as if the run failed. The launched app is the
+        // feedback, so Notify must NOT be here.
+        assert_eq!(effects, vec![PaletteEffect::HideWindow]);
     }
 
     #[test]
